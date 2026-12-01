@@ -1,6 +1,6 @@
 # Chatbot de relatórios no WhatsApp (n8n + WAHA)
 
-Quem estiver autorizado manda uma mensagem como **hoje**, **semana ibotic** ou **defeitos ontem** para o número do bot, e recebe o relatório do Buy Off na hora. Todo dia às 07:00 o bot também manda o relatório de ontem para o grupo da produção (e o da semana passada às segundas).
+Quem estiver autorizado manda uma mensagem como **hoje**, **semana ibotic** ou **defeitos ontem** para o número do bot, e recebe o relatório do Buy Off na hora. Todo dia às 08:30 o bot também manda a foto do relatório de ontem para o grupo da produção (e o da semana passada às segundas).
 
 ```
 WhatsApp ──► WAHA ──(webhook + token)──► n8n ──(acao "listar" + CHAVE_CONTROLE)──► Apps Script ──► Google Sheets
@@ -36,7 +36,7 @@ Q74 Peça fora de tonalidade · 6
 
 **Para começar, mande `relatorio`** (vale `Relatório`, `RELATORIO`, com ou sem acento). O bot responde com o menu e passa a atender aquela conversa. **Para encerrar, mande `sair`.** Ele também encerra sozinho depois de 30 minutos sem mensagens (`SESSAO_MINUTOS` no `nucleo.js`). Fora disso o bot fica em silêncio, então o número pode ser usado para conversar normalmente.
 
-Dá para ligar e pedir de uma vez: `relatorio 1` ou `relatorio semana ibotic`. O relatório automático das 07:00 não depende disso. Em grupo também não há liga/desliga: lá a barra (`/hoje`, `/1`) já indica que a mensagem é para o bot.
+Dá para ligar e pedir de uma vez: `relatorio 1` ou `relatorio semana ibotic`. O relatório automático das 08:30 não depende disso. Em grupo também não há liga/desliga: lá a barra (`/hoje`, `/1`) já indica que a mensagem é para o bot.
 
 O menu (lista `MENU` no `nucleo.js`) é respondido só com o número:
 
@@ -158,7 +158,9 @@ Depois abra <http://localhost:5678> e crie a conta de dono do n8n (fica só nest
 docker compose up -d
 ```
 
-O horário (07:00) fica no nó **Todo dia 07:00** do workflow. Às segundas vai também o relatório da semana passada. Domingo sem lançamento não gera mensagem.
+O horário (08:30) fica no nó **Todo dia 08:30** do workflow. Às segundas vai também o relatório da semana passada. Domingo sem lançamento não gera mensagem.
+
+Cada relatório automático chega como **uma foto** (cartões, peças ruins por setor e principais defeitos) seguida da mensagem *"Olá, [nome]! Este é o seu relatório de ontem do Buy Off (seg, 30/11). Mande relatorio para abrir mais opções."*. O nome vem de `BUYOFF_DESTINOS_AGENDADOS` no `.env` (`5511987654321=James`). Se o dia não tiver lançamento, vai o texto do relatório no lugar da foto.
 
 ---
 
@@ -189,7 +191,7 @@ Cuidados que continuam:
 | Mudou alguma coisa no `.env` | `docker compose up -d` (recria só o que mudou). |
 | Novo setor ou código Q no formulário | Atualize `SETORES`, `TURNOS_ESPERADOS` e `DEFEITOS` em `chatbot/src/nucleo.js`, rode `node chatbot/build-workflow.js` e repita os comandos do Passo 4 (o import substitui o workflow pelo novo). |
 | Setor que não trabalha à noite | Em `TURNOS_ESPERADOS` (`nucleo.js`), deixe só `['Dia']` para ele não aparecer como "sem lançamento". |
-| Trocar o horário do relatório automático | No n8n, nó **Todo dia 07:00** (formato cron: `0 7 * * *` = 07:00 todo dia). Publique de novo. |
+| Trocar o horário do relatório automático | No n8n, nó **Todo dia 08:30** (formato cron: `30 8 * * *` = 08:30 todo dia). Publique de novo. |
 | Celular do bot trocou ou desconectou | Painel do WAHA > sessão default > ler o QR de novo. |
 | Atualizar versões do n8n/WAHA | Troque a versão em `image:` no `docker-compose.yml` e `docker compose pull` seguido de `docker compose up -d`. Teste antes num horário tranquilo. |
 | Ver o que está acontecendo | `docker compose logs -f waha` ou `docker compose logs -f n8n`, e **Executions** no n8n. |

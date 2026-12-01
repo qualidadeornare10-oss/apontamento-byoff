@@ -43,29 +43,57 @@ t('rótulos curtos', function () {
   assert.strictEqual(n.interpretar('28/12', '2027-01-05').rotulo, 'seg, 28/12/2026');
 });
 
-// ---- menu numerado -------------------------------------------------------------
-// O menu pergunta o setor antes do relatório: p() confere a pergunta e devolve o relatório que vem depois.
-function p(c) { assert.strictEqual(c.tipo, 'escolherSetor', JSON.stringify(c)); return c.pendente; }
-t('números do menu', function () {
-  var c1 = p(cmd('1')), c3 = cmd('3');
-  assert.deepStrictEqual([c1.tipo, c1.ini, c1.fim], ['resumo', HOJE, HOJE]);
-  assert.deepStrictEqual(cmd('2'), { tipo: 'escolherSemana' });
-  assert.deepStrictEqual([c3.tipo, c3.ini], ['pendentes', HOJE]);
+// ---- menu principal ------------------------------------------------------------
+t('menu principal com as 4 áreas', function () {
+  assert.strictEqual(n.menu(false, false), 'O que você deseja?\n\n' +
+    '1️⃣ Relatório Buy Off\n2️⃣ Plano de ação\n3️⃣ Agenda\n4️⃣ Procedimentos\n\n' +
+    'Responda só com o número\n\n' +
+    '💬 Se quiser ir direto ao ponto, pode mandar sua mensagem também (ex.: *semana uv*)\n\n' +
+    '_Digite *sair* para encerrar_');
 });
-t('número com barra, ponto ou emoji', function () {
-  assert.strictEqual(p(cmd('/1')).quando, 'de hoje');
-  assert.strictEqual(cmd('3.').tipo, 'pendentes');
-  assert.strictEqual(cmd('2️⃣').tipo, 'escolherSemana');
-  assert.strictEqual(cmd(' 3 ').tipo, 'pendentes');
+t('1 abre os relatórios; 2, 3 e 4 estão em desenvolvimento', function () {
+  assert.deepStrictEqual(cmd('1'), { tipo: 'relatorios' });
+  assert.deepStrictEqual(cmd('/1'), { tipo: 'relatorios' });
+  assert.deepStrictEqual(cmd('2️⃣'), { tipo: 'emBreve', area: 2 });
+  assert.deepStrictEqual(cmd('3'), { tipo: 'emBreve', area: 3 });
+  assert.deepStrictEqual(cmd('4.'), { tipo: 'emBreve', area: 4 });
 });
 t('0 é o menu e número fora do menu não é entendido', function () {
   assert.deepStrictEqual(cmd('0'), { tipo: 'ajuda' });
-  assert.ok(cmd('4').naoEntendi && cmd('99').naoEntendi);
+  assert.ok(cmd('5').naoEntendi && cmd('99').naoEntendi && cmd('5').tipo === 'ajuda');
 });
-t('menu com as 3 opções', function () {
-  assert.strictEqual(n.menu(false, false), '📊 *Buy Off · Pintura*\nEscolha uma opção:\n\n' +
+t('tela em desenvolvimento', function () {
+  var s = n.responder({ tipo: 'emBreve', area: 2, grupo: false }, dados, HOJE);
+  assert.ok(/^🚀 \*Plano de ação\*\n🚧 Em desenvolvimento/.test(s), s);
+  assert.ok(/_\*0\* volta ao menu · \*sair\* encerra_$/.test(s), s);
+  assert.ok(/\*\/0\* volta ao menu_$/.test(n.responder({ tipo: 'emBreve', area: 4, grupo: true }, dados, HOJE)));
+});
+
+// ---- submenu "Relatório Buy Off" -------------------------------------------------
+// O submenu pergunta o setor antes do relatório: p() confere a pergunta e devolve o relatório que vem depois.
+function p(c) { assert.strictEqual(c.tipo, 'escolherSetor', JSON.stringify(c)); return c.pendente; }
+function rel(txt) { return n.interpretar(txt, HOJE, 'relatorios'); }
+t('submenu com as 3 opções', function () {
+  assert.strictEqual(n.responder({ tipo: 'relatorios', grupo: false }, dados, HOJE), '📊 *Relatório Buy Off*\nEscolha uma opção:\n\n' +
     '1️⃣ Resumo de hoje\n2️⃣ Resumo semanal\n3️⃣ Quem ainda não lançou\n\n' +
-    'Responda só com o número · *sair* para encerrar');
+    'Responda só com o número · *0* volta ao menu');
+});
+t('números do submenu', function () {
+  var c1 = p(rel('1')), c3 = rel('3');
+  assert.deepStrictEqual([c1.tipo, c1.ini, c1.fim], ['resumo', HOJE, HOJE]);
+  assert.deepStrictEqual(rel('2'), { tipo: 'escolherSemana' });
+  assert.deepStrictEqual([c3.tipo, c3.ini], ['pendentes', HOJE]);
+});
+t('número com barra, ponto ou emoji', function () {
+  assert.strictEqual(p(rel('/1')).quando, 'de hoje');
+  assert.strictEqual(rel('3.').tipo, 'pendentes');
+  assert.strictEqual(rel('2️⃣').tipo, 'escolherSemana');
+  assert.strictEqual(rel(' 3 ').tipo, 'pendentes');
+});
+t('no submenu: 0 volta ao menu, número inválido repergunta, texto segue normal', function () {
+  assert.deepStrictEqual(rel('0'), { tipo: 'ajuda' });
+  assert.deepStrictEqual(rel('4'), { tipo: 'relatorios', naoEntendi: true });
+  assert.strictEqual(rel('semana').quando, 'da semana');
 });
 
 // ---- "Qual semana?" ----------------------------------------------------------------
@@ -123,7 +151,7 @@ t('menu em grupo e pergunta em grupo pedem barra', function () {
 });
 
 // ---- "Qual setor?" ----------------------------------------------------------------
-var PEND_HOJE = p(cmd('1'));
+var PEND_HOJE = p(rel('1'));
 function setor(txt) { return n.interpretar(txt, HOJE, { qual: 'setor', pendente: PEND_HOJE }); }
 t('pergunta qual setor', function () {
   assert.strictEqual(n.responder({ tipo: 'escolherSetor', pendente: PEND_HOJE, grupo: false }, dados, HOJE),
@@ -173,7 +201,7 @@ t('vários setores: só eles no texto e no gráfico', function () {
   var w = n.interpretar('1', HOJE, 'semana').pendente; w.setores = ['tagliabue', 'polimento'];
   var g = n.graficoRelatorio(w, dados);
   assert.ok(g.html.indexOf('>Resumo da semana<') >= 0 && g.html.indexOf('Tagliabue e Polimento') >= 0, 'título');
-  assert.ok(g.html.indexOf('>IBOTIC<') < 0 && g.html.indexOf('>POLIMENTO<') >= 0, 'colunas só dos escolhidos');
+  assert.ok(g.html.indexOf('>IBOTIC<') < 0 && g.html.indexOf('>Polimento<') >= 0, 'colunas só dos escolhidos');
 });
 t('menu em grupo pede barra', function () { assert.ok(/\*\/1\*/.test(n.menu(false, true)) && !/sair/.test(n.menu(false, true))); });
 t('outros comandos', function () { assert.strictEqual(cmd('comandos').tipo, 'comandos'); assert.ok(/semana passada/.test(n.responder(cmd('mais'), [], HOJE))); });
@@ -281,12 +309,12 @@ t('em grupo a barra basta e sair é ignorado', function () {
 t('mensagens de ligar e sair', function () {
   assert.strictEqual(n.responder({ tipo: 'ajuda', abertura: true, grupo: false }), n.menu(false, false));
   assert.ok(/^Não entendi/.test(n.responder({ tipo: 'ajuda', naoEntendi: true, grupo: false })));
-  assert.ok(/encerrados/.test(n.responder({ tipo: 'aviso', msg: n.textoSair() })));
+  assert.ok(/encerrada/.test(n.responder({ tipo: 'aviso', msg: n.textoSair() })));
 });
-t('relatorio com número já responde a opção', function () {
+t('relatorio com número já responde a opção do submenu de relatórios', function () {
   var r = cs('relatorio 2', null);
   assert.deepStrictEqual([r.acao, r.resto], ['abrir', '2']);
-  assert.strictEqual(cmd(r.resto).tipo, 'escolherSemana');
+  assert.strictEqual(rel(r.resto).tipo, 'escolherSemana'); // o workflow interpreta o resto na etapa 'relatorios'
 });
 
 // ---- painel de gráficos (foto) -------------------------------------------------
@@ -295,6 +323,28 @@ t('sem gráfico para um dia só, ajuda, pendentes e erro', function () {
     assert.strictEqual(n.graficoRelatorio(cmd(c), dados), null, c);
   });
 });
+t('relatório agendado de ontem tem foto, sem o gráfico por dia', function () {
+  var c = cmd('ontem'); c.grafico = true;
+  var g = n.graficoRelatorio(c, dados);
+  assert.ok(g && g.html.indexOf('Resumo de ontem') >= 0 && g.html.indexOf('Produção por dia') < 0);
+  assert.ok(g.html.indexOf('Peças ruins por setor') >= 0 && g.html.indexOf('Principais defeitos') >= 0);
+  c = cmd('01/11'); c.grafico = true;
+  assert.strictEqual(n.graficoRelatorio(c, dados), null); // dia sem lançamento: sem foto
+});
+t('mensagem depois da foto do agendado', function () {
+  var s = n.textoAgendado(cmd('ontem'), 'James');
+  assert.strictEqual(s, 'Olá, James! 👋\nEste é o seu relatório de ontem do Buy Off _(seg, 16/11)_.\n\n' +
+    'Mande *relatorio* para abrir mais opções.');
+  assert.ok(n.textoAgendado(cmd('ontem')).indexOf('Olá! 👋') === 0);   // sem nome
+});
+t('destinos do agendado com nome', function () {
+  assert.deepStrictEqual(n.lerDestinos('5511976828985=James, +55 11 94525-5790 = Lorde dono de tudo; 120363999@g.us, lixo'), [
+    { chatId: '5511976828985@c.us', nome: 'James' },
+    { chatId: '5511945255790@c.us', nome: 'Lorde dono de tudo' },
+    { chatId: '120363999@g.us', nome: null }
+  ]);
+  assert.deepStrictEqual(n.lerDestinos(''), []);
+});
 t('sem gráfico quando não há lançamento no período', function () {
   assert.strictEqual(n.graficoRelatorio(cmd('01/10 a 20/10'), dados), null);
 });
@@ -302,7 +352,7 @@ t('gráfico da semana', function () {
   var g = n.graficoRelatorio(cmd('semana'), dados);
   assert.ok(g && g.largura === 1080 && g.altura > 1000 && g.altura < 2200, JSON.stringify(g && [g.largura, g.altura]));
   assert.ok(g.html.indexOf('Semana 47') >= 0);
-  assert.ok(g.html.indexOf('Peças ruins por setor') >= 0 && g.html.indexOf('TAGLIABUE') >= 0);
+  assert.ok(g.html.indexOf('Peças ruins por setor') >= 0 && g.html.indexOf('>Tagliabue<') >= 0);
   assert.ok(g.html.indexOf('Pintura escorrida') >= 0);
   assert.strictEqual(g.legenda, '📈 Resumo da semana · gráficos');
 });
@@ -395,11 +445,13 @@ t('workflows/buyoff-chatbot.json atualizado (rode node chatbot/build-workflow.js
 console.log((falhas ? '✗ ' : '✓ ') + ok + ' ok, ' + falhas + ' falha(s)');
 if (process.argv.indexOf('--mostrar') >= 0) {
   var pSem = n.interpretar('1', HOJE, 'semana').pendente;
-  ['relatorio', '1', '1 → 0', '1 → 1 3', '1 → 2', '2', '2 → 1', '2 → 1 → 0', '3', 'sair'].forEach(function (c) {
+  // Depois de "menu N": dentro do submenu de relatórios.
+  ['relatorio', 'menu 1', 'menu 2', 'menu 3', 'menu 4', '1', '1 → 0', '1 → 1 3', '1 → 2', '2', '2 → 1', '2 → 1 → 0', '3', 'sair'].forEach(function (c) {
     var k = c === 'relatorio' ? { tipo: 'ajuda' } : c === 'sair' ? { tipo: 'aviso', msg: n.textoSair() } :
+      c.indexOf('menu ') === 0 ? cmd(c.slice(5)) :
       c.indexOf('1 → ') === 0 ? n.interpretar(c.slice(4), HOJE, { qual: 'setor', pendente: PEND_HOJE }) :
       c === '2 → 1' ? n.interpretar('1', HOJE, 'semana') :
-      c === '2 → 1 → 0' ? n.interpretar('0', HOJE, { qual: 'setor', pendente: pSem }) : cmd(c);
+      c === '2 → 1 → 0' ? n.interpretar('0', HOJE, { qual: 'setor', pendente: pSem }) : rel(c);
     k.grupo = false;
     console.log('\n──── ' + c + ' ────\n' + n.responder(k, dados, HOJE));
   });
