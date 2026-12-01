@@ -22,7 +22,16 @@ var SETORES = [
   { id: 'sputzza', nome: 'SPUTZZA', curto: 'Sputzza', apelidos: ['sputzza', 'sputza'] }
 ];
 
-// Menu numerado: o que cada número pede (o mesmo comando que dá para digitar).
+// Menu principal: as áreas do bot. Só a 1 (relatórios) funciona; as outras mostram "em desenvolvimento".
+// [texto, emoji, prévia do que vai fazer]
+var AREAS = [
+  ['Relatório Buy Off', '📊', null],
+  ['Plano de ação', '🚀', 'Toda segunda e no fechamento do mês, um plano de ação pronto para os 3 piores defeitos: causa provável, ação, responsável, prazo e como medir.'],
+  ['Agenda', '📅', 'Às 8:30, cada pessoa cadastrada recebe a própria agenda do dia aqui no WhatsApp.'],
+  ['Procedimentos', '📘', 'Pergunte um procedimento (ex.: viscosidade do primer Aspersul) e receba a resposta na hora.']
+];
+
+// Submenu "Relatório Buy Off": o que cada número pede (o mesmo comando que dá para digitar).
 // [texto, comando, pergunta o setor antes]. Comando null = pergunta antes qual semana.
 var MENU = [
   ['Resumo de hoje', 'hoje', true],
@@ -196,6 +205,7 @@ function perguntarSetor(pendente, naoEntendi) {
 
 /**
  * etapa = o que o bot perguntou por último nesta conversa ({ qual, pendente } ou só o texto de qual):
+ *   'relatorios'  → submenu "Relatório Buy Off" (1 hoje, 2 semanal, 3 pendentes)
  *   'semana'      → "Qual semana?" (1 esta, 2 a passada, 3 escolher outra)
  *   'qualSemana'  → "Digite a semana" (número da semana ou uma data)
  *   'setor'       → "Qual setor?" (pendente = o relatório que vai sair depois da resposta)
@@ -211,6 +221,11 @@ function interpretar(texto, hoje, etapa) {
     if (rs) { var c = JSON.parse(JSON.stringify(etapa.pendente)); c.setores = rs.setores; c.setor = null; return c; }
   }
   if (so === '0') return { tipo: 'ajuda' };
+  if (/^\d{1,2}$/.test(so) && !qual) { // número no menu principal = área
+    var ar = +so;
+    if (ar === 1) return { tipo: 'relatorios' };
+    return AREAS[ar - 1] ? { tipo: 'emBreve', area: ar } : { tipo: 'ajuda', naoEntendi: true };
+  }
   if (qual === 'qualSemana') {
     var sd = semanaDigitada(so, hoje);
     if (sd) return sd.tipo === 'resumo' ? perguntarSetor(sd) : sd;
@@ -221,8 +236,8 @@ function interpretar(texto, hoje, etapa) {
       if (op === 1 || op === 2) return perguntarSetor(cmdSemana(op - 1, hoje));
       return op === 3 ? { tipo: 'pedirSemana' } : { tipo: 'escolherSemana', naoEntendi: true };
     }
-    var it = MENU[op - 1];
-    if (!it) return { tipo: 'ajuda', naoEntendi: true };
+    var it = qual === 'relatorios' ? MENU[op - 1] : null;
+    if (!it) return { tipo: 'relatorios', naoEntendi: true };
     if (!it[1]) return { tipo: 'escolherSemana' };
     return it[2] ? perguntarSetor(interpretar(it[1], hoje)) : interpretar(it[1], hoje);
   }
@@ -502,16 +517,59 @@ function controleSessao(texto, ativoAte, agoraMs, grupo) {
   return ativo ? { acao: 'comando', resto: texto, ativoAte: renova } : { acao: 'ignorar', ativoAte: null };
 }
 
-function textoSair() {
-  return '👋 Relatórios encerrados.\nPara voltar, mande *relatorio*.';
+/** Mensagem que vai depois da foto do relatório agendado (8:30): saudação + o que dá para fazer no chatbot. */
+function textoAgendado(cmd, nome) {
+  return 'Olá' + (nome ? ', ' + nome : '') + '! 👋\n' +
+    'Este é o seu relatório ' + cmd.quando + ' do Buy Off _(' + cmd.rotulo + ')_.\n\n' +
+    'Mande *relatorio* para abrir mais opções.';
 }
 
-/** Primeira mensagem ao ligar ("relatorio") e resposta a "menu", "0" ou mensagem não entendida. */
+/**
+ * BUYOFF_DESTINOS_AGENDADOS: quem recebe o relatório das 8:30, separado por vírgula.
+ * Cada um é um número (5511987654321) ou id (…@c.us, …@g.us, …@lid), com o nome depois de "=" se quiser:
+ *   5511987654321=James, 120363000000@g.us=Produção
+ * Retorna [{ chatId, nome }].
+ */
+function lerDestinos(texto) {
+  var out = [];
+  String(texto || '').split(/[,;\n]+/).forEach(function (x) {
+    var p = x.split('='), id = p[0].trim().toLowerCase(), nome = (p.slice(1).join('=') || '').trim() || null;
+    if (/^\+?[\d\s().-]+$/.test(id) && id.replace(/\D/g, '').length >= 10) id = id.replace(/\D/g, '') + '@c.us';
+    if (/@(c\.us|g\.us|lid)$/.test(id)) out.push({ chatId: id, nome: nome });
+  });
+  return out;
+}
+
+function textoSair() {
+  return '👋 Conversa encerrada.\nPara voltar, mande *relatorio*.';
+}
+
+/** Menu principal: primeira mensagem ao ligar ("relatorio") e resposta a "menu", "0" ou mensagem não entendida. */
 function menu(naoEntendi, grupo) {
   return (naoEntendi ? 'Não entendi 🤔\n\n' : '') +
-    '📊 *Buy Off · Pintura*\nEscolha uma opção:\n\n' +
+    'O que você deseja?\n\n' +
+    AREAS.map(function (a, i) { return EMOJI_NUM[i + 1] + ' ' + a[0]; }).join('\n') + '\n\n' +
+    (grupo ? 'Responda com barra e o número (ex.: */1*)\n\n' +
+             '💬 Se quiser ir direto ao ponto, mande a mensagem com barra (ex.: */semana uv*)'
+           : 'Responda só com o número\n\n' +
+             '💬 Se quiser ir direto ao ponto, pode mandar sua mensagem também (ex.: *semana uv*)\n\n' +
+             '_Digite *sair* para encerrar_');
+}
+
+/** Submenu "Relatório Buy Off" (opção 1 do menu principal). */
+function textoRelatorios(naoEntendi, grupo) {
+  return (naoEntendi ? 'Não entendi 🤔\n\n' : '') +
+    '📊 *Relatório Buy Off*\nEscolha uma opção:\n\n' +
     MENU.map(function (m, i) { return EMOJI_NUM[i + 1] + ' ' + m[0]; }).join('\n') + '\n\n' +
-    (grupo ? 'Responda com barra e o número (ex.: */1*)' : 'Responda só com o número · *sair* para encerrar');
+    (grupo ? 'Responda com barra e o número (ex.: */1*) · */0* volta ao menu' : 'Responda só com o número · *0* volta ao menu');
+}
+
+/** Área do menu principal que ainda não funciona: avisa e mostra o que vai fazer. */
+function textoEmBreve(area, grupo) {
+  var a = AREAS[area - 1];
+  return a[1] + ' *' + a[0] + '*\n🚧 Em desenvolvimento, em breve por aqui!\n\n' +
+    '_' + a[2] + '_\n\n' +
+    (grupo ? '_*/0* volta ao menu_' : '_*0* volta ao menu · *sair* encerra_');
 }
 
 /** "Qual semana?": esta semana, a passada (com as datas) ou escolher outra. */
@@ -564,6 +622,8 @@ function rodape(cmd) {
 /** Monta a resposta final. registros = lista devolvida pelo Apps Script (acao listar). */
 function responder(cmd, registros, hoje) {
   if (cmd.tipo === 'ajuda') return menu(cmd.naoEntendi, cmd.grupo === true);
+  if (cmd.tipo === 'relatorios') return textoRelatorios(cmd.naoEntendi, cmd.grupo === true);
+  if (cmd.tipo === 'emBreve') return textoEmBreve(cmd.area, cmd.grupo === true);
   if (cmd.tipo === 'escolherSemana') return textoEscolherSemana(cmd.naoEntendi, cmd.grupo === true, hoje);
   if (cmd.tipo === 'pedirSemana') return textoPedirSemana(cmd.erro, cmd.grupo === true, hoje);
   if (cmd.tipo === 'escolherSetor') return textoEscolherSetor(cmd.pendente, cmd.naoEntendi, cmd.grupo === true);
@@ -681,14 +741,16 @@ function svgColunas(x, y, w, h, itens) {
   var s = [], n = itens.length, ph = h - 78, base = y + ph;
   var maxV = Math.max.apply(null, itens.map(function (it) { return it.valor || 0; }).concat([1])); // a maior coluna ocupa a altura toda
   var slot = w / n, bw = Math.min(slot * 0.5, 130);
+  // Colunas estreitas (muitos setores): letra menor para os nomes não encostarem.
+  var estreito = slot < 120, tR = estreito ? 15 : 18, tS = estreito ? 14 : 16, lh = estreito ? 19 : 22;
   s.push(svgLinha(x, base, x + w, base, COR.fraco, 1.5));
   itens.forEach(function (it, i) {
     var cx = x + slot * i + slot / 2, bh = it.valor ? (ph - 30) * it.valor / maxV : 0;
     if (bh) s.push(svgRet(cx - bw / 2, base - bh, bw, bh, COR.ruim, 4));
-    s.push(svgTexto(cx, base - bh - 10, it.texto, { t: it.valor !== null ? 22 : 18, cor: it.valor !== null ? COR.texto : COR.fraco,
-      ancora: 'middle', peso: it.valor !== null ? 700 : null }));
-    it.rotulo.forEach(function (l, j) { s.push(svgTexto(cx, base + 28 + j * 22, l, { t: 18, ancora: 'middle', peso: j ? null : 700 })); });
-    if (it.sub) s.push(svgTexto(cx, base + 28 + it.rotulo.length * 22, it.sub, { t: 16, cor: COR.sec, ancora: 'middle' }));
+    if (it.texto) s.push(svgTexto(cx, base - bh - 10, it.texto, { t: 22, cor: COR.texto, ancora: 'middle', peso: 700 }));
+    it.rotulo.forEach(function (l, j) { s.push(svgTexto(cx, base + 26 + j * lh, l, { t: tR, ancora: 'middle', peso: 700 })); });
+    // "Não lançado" em destaque logo abaixo do nome do setor.
+    if (it.sub) s.push(svgTexto(cx, base + 26 + it.rotulo.length * lh + 2, it.sub, { t: tS, cor: COR.ruim, ancora: 'middle', peso: 700 }));
   });
   return s.join('');
 }
@@ -720,13 +782,14 @@ function nomeEmLinhas(nome) { var p = nome.split(' '); return p.length > 1 ? [p[
  * Painel com os gráficos de um relatório de período.
  * Retorna null quando não cabe gráfico (um dia só, ajuda, pendentes ou nada lançado),
  * ou { html, largura, altura, legenda } para o Gotenberg desenhar e o WAHA mandar como foto.
+ * Um dia só também tem foto quando cmd.grafico = true (relatório agendado): sai sem o gráfico por dia.
  *
  * Produção em pilhas, que é como quase todos os setores lançam. Só vira peças quando não há
  * nenhuma pilha no que foi pedido (ex.: só a IBOTIC). As peças de quem conta em peças aparecem
  * à parte no cartão ("+ 2.150 pç"), sem somar pilha com peça.
  */
 function graficoRelatorio(cmd, registros) {
-  if (!cmd || (cmd.tipo !== 'resumo' && cmd.tipo !== 'defeitos') || cmd.ini === cmd.fim) return null;
+  if (!cmd || (cmd.tipo !== 'resumo' && cmd.tipo !== 'defeitos') || (cmd.ini === cmd.fim && !cmd.grafico)) return null;
   var regs = filtrar(registros, cmd);
   if (!regs.length) return null;
   var total = agrega(regs), s = sel(cmd), um = unico(cmd);
@@ -745,14 +808,17 @@ function graficoRelatorio(cmd, registros) {
   out.push(svgCartao(MARGEM + (cw + 18), 168, cw, 'Peças ruins', num(total.ruins), COR.ruim));
   out.push(svgCartao(MARGEM + 2 * (cw + 18), 168, cw, 'Lançamentos', num(total.n)));
 
-  var grupos = serieTempo(regs, cmd), porSemana = dias(cmd.ini, cmd.fim) > 35;
   y = 362;
-  out.push(svgSecao(y, 'Produção por ' + (porSemana ? 'semana' : 'dia'), [[COR.barra, pilhas ? 'pilhas' : 'peças']]));
-  out.push(svgTempo(MARGEM, y + 34, W, 380, grupos, pilhas));
-  y += 34 + 380 + 64;
+  if (cmd.ini !== cmd.fim) { // um dia só: o gráfico por dia teria uma barra, então não vai
+    var grupos = serieTempo(regs, cmd), porSemana = dias(cmd.ini, cmd.fim) > 35;
+    out.push(svgSecao(y, 'Produção por ' + (porSemana ? 'semana' : 'dia'), [[COR.barra, pilhas ? 'pilhas' : 'peças']]));
+    out.push(svgTempo(MARGEM, y + 34, W, 380, grupos, pilhas));
+    y += 34 + 380 + 64;
+  }
 
   function item(a, rotulo) {
-    return { valor: a.n ? a.ruins : null, texto: a.n ? num(a.ruins) : 'sem lanç.', rotulo: rotulo, sub: a.n ? lancamentos(a.n) : '' };
+    // Só o setor sem lançamento ganha marcação; quem lançou mostra apenas o número de peças ruins.
+    return { valor: a.n ? a.ruins : null, texto: a.n ? num(a.ruins) : '', rotulo: rotulo, sub: a.n ? '' : 'Não lançado' };
   }
   var itens, tituloB;
   if (um) {
@@ -761,7 +827,7 @@ function graficoRelatorio(cmd, registros) {
   } else {
     tituloB = 'Peças ruins por setor';
     itens = SETORES.filter(function (st) { return !s || s.indexOf(st.id) >= 0; }).map(function (st) {
-      return item(agrega(regs.filter(function (r) { return r.setor === st.id; })), nomeEmLinhas(st.nome));
+      return item(agrega(regs.filter(function (r) { return r.setor === st.id; })), nomeEmLinhas(st.curto));
     });
   }
   out.push(svgSecao(y, tituloB));
@@ -859,6 +925,6 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = { interpretar: interpretar, responder: responder, lerEvento: lerEvento, hojeISO: hojeISO,
     somaDias: somaDias, diaDaSemana: diaDaSemana, agrega: agrega, filtrar: filtrar,
     faltando: faltando, lerAutorizados: lerAutorizados, autorizado: autorizado, semanaIso: semanaIso,
-    graficoRelatorio: graficoRelatorio, teto: teto, controleSessao: controleSessao, textoSair: textoSair,
-    menu: menu, SESSAO_MINUTOS: SESSAO_MINUTOS, ETAPA_MINUTOS: ETAPA_MINUTOS };
+    graficoRelatorio: graficoRelatorio, teto: teto, controleSessao: controleSessao, textoSair: textoSair, textoAgendado: textoAgendado, lerDestinos: lerDestinos,
+    menu: menu, textoRelatorios: textoRelatorios, textoEmBreve: textoEmBreve, SESSAO_MINUTOS: SESSAO_MINUTOS, ETAPA_MINUTOS: ETAPA_MINUTOS };
 }

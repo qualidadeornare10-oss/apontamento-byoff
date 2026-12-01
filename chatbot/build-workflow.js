@@ -51,8 +51,8 @@ var interpretar = AVISO + nucleo + '\n\n' + [
   '  let cmd;',
   '  if (ctl.acao === "sair") cmd = { tipo: "aviso", msg: textoSair() };',
   '  else if (ctl.acao === "abrir" && !ctl.resto) cmd = { tipo: "ajuda", abertura: true };',
-  '  else cmd = interpretar(ctl.resto, hoje, ctl.acao === "abrir" ? null : etapa);',
-  '  const proxima = { escolherSemana: "semana", pedirSemana: "qualSemana", escolherSetor: "setor" }[cmd.tipo];',
+  '  else cmd = interpretar(ctl.resto, hoje, ctl.acao === "abrir" ? "relatorios" : etapa); // "relatorio 2" = opção 2 dos relatórios',
+  '  const proxima = { relatorios: "relatorios", escolherSemana: "semana", pedirSemana: "qualSemana", escolherSetor: "setor" }[cmd.tipo];',
   '  // Na pergunta do setor, guarda também o relatório escolhido (pendente), que sai depois da resposta.',
   '  if (proxima) etapas[m.chatId] = { qual: proxima, pendente: cmd.pendente || null, ate: agora + ETAPA_MINUTOS * 60000 };',
   '  else delete etapas[m.chatId];',
@@ -61,13 +61,16 @@ var interpretar = AVISO + nucleo + '\n\n' + [
   '}',
   '',
   '// Disparo agendado: relatório de ontem para cada destino (e o da semana passada às segundas).',
-  'const destinos = String(cfg.destinos || "").split(/[,;\\s]+/).filter(d => /@(c\\.us|g\\.us|lid)$/.test(d));',
+  '// Destinos: "5511987654321=James, …" (o nome vai na saudação).',
+  'const destinos = lerDestinos(cfg.destinos);',
   'const ontem = somaDias(hoje, -1);',
   'const itens = [];',
-  'for (const chatId of destinos) {',
+  'for (const d of destinos) {',
+  '  const chatId = d.chatId, nome = d.nome;',
   '  // domingo costuma não ter produção: só manda se houver lançamento',
-  '  itens.push({ json: { chatId, session: sessao, agendado: true, pularSeVazio: diaDaSemana(ontem) === 0, cmd: interpretar("ontem", hoje) } });',
-  '  if (diaDaSemana(hoje) === 1) itens.push({ json: { chatId, session: sessao, agendado: true, cmd: interpretar("semana passada", hoje) } });',
+  '  itens.push({ json: { chatId, nome, session: sessao, agendado: true, pularSeVazio: diaDaSemana(ontem) === 0, cmd: Object.assign(interpretar("ontem", hoje), { grafico: true }) } });',
+  '  // às segundas, o da semana passada vem logo depois, só com uma linha (a saudação já foi no de ontem)',
+  '  if (diaDaSemana(hoje) === 1) itens.push({ json: { chatId, nome, session: sessao, agendado: true, semSaudacao: true, cmd: interpretar("semana passada", hoje) } });',
   '}',
   'return itens;'
 ].join('\n');
@@ -95,6 +98,11 @@ var montar = AVISO + nucleo + '\n\n' + [
   '  const json = Object.assign(base, { text: responder(c.cmd, regs, hoje), temGrafico: false });',
   '  // Relatório de período: vai também uma foto com gráficos (o Gotenberg desenha o HTML).',
   '  const g = regs ? graficoRelatorio(c.cmd, regs) : null;',
+  '  // Agendado: a foto e depois só o aviso (sem foto, o texto do relatório vai junto com o aviso).',
+  '  if (c.agendado) {',
+  '    const aviso = c.semSaudacao ? "📅 E este é o resumo " + c.cmd.quando + " _(" + c.cmd.rotulo + ")_." : textoAgendado(c.cmd, c.nome);',
+  '    json.text = g ? aviso : json.text + "\\n\\n" + aviso;',
+  '  }',
   '  if (!g) { saida.push({ json }); continue; }',
   '  Object.assign(json, { temGrafico: true, largura: g.largura, altura: g.altura, legenda: g.legenda });',
   '  saida.push({ json, binary: { html: { data: Buffer.from(g.html, "utf8").toString("base64"),',
@@ -112,8 +120,8 @@ var nodes = [
     httpMethod: 'POST', path: 'waha-buyoff', responseMode: 'onReceived', options: {}
   }, { webhookId: 'b0f4a3c2-0001-4e6a-9a51-0000000000aa' }),
 
-  no('b0f4a3c2-0002-4e6a-9a51-000000000002', 'Todo dia 07:00', 'n8n-nodes-base.scheduleTrigger', 1.2, [0, 220], {
-    rule: { interval: [{ field: 'cronExpression', expression: '0 7 * * *' }] }
+  no('b0f4a3c2-0002-4e6a-9a51-000000000002', 'Todo dia 08:30', 'n8n-nodes-base.scheduleTrigger', 1.2, [0, 220], {
+    rule: { interval: [{ field: 'cronExpression', expression: '30 8 * * *' }] }
   }),
 
   no('b0f4a3c2-0003-4e6a-9a51-000000000003', 'Config', 'n8n-nodes-base.set', 3.4, [240, 100], {
@@ -214,7 +222,7 @@ var nodes = [
 function liga(de, para) { return [{ node: para, type: 'main', index: 0 }]; }
 var connections = {
   'WAHA: mensagem recebida': { main: [liga(0, 'Config')] },
-  'Todo dia 07:00': { main: [liga(0, 'Config')] },
+  'Todo dia 08:30': { main: [liga(0, 'Config')] },
   'Config': { main: [liga(0, 'Interpretar')] },
   'Interpretar': { main: [liga(0, 'Buscar lançamentos (planilha)')] },
   'Buscar lançamentos (planilha)': { main: [liga(0, 'Montar resposta')] },
