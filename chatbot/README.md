@@ -57,7 +57,7 @@ Os comandos digitados continuam valendo e vão direto, sem perguntar o setor (`m
 | `hoje`, `ontem`, `semana`, `semana passada`, `mes`, `mes passado` | Resumo: peças ruins e lançamentos, por setor, e os principais defeitos |
 | `17/11` ou `17/11/2026` | Um dia específico |
 | `10/11 a 16/11` | Um período (até 92 dias) |
-| `hoje ibotic`, `semana polimento`, `ontem uv`, `mes colorido`, `hoje tagliabue` | Detalhe do setor: por turno, top 5 defeitos e, em períodos, por dia |
+| `hoje ibotic`, `semana polimento`, `ontem uv 1`, `mes uv 2`, `hoje tagliabue` | Detalhe do setor: por turno, top 5 defeitos e, em períodos, por dia |
 | `defeitos semana` (ou `defeitos ontem ibotic`...) | Ranking dos códigos Q com % das peças ruins |
 | `pendentes` (ou `pendentes ontem`) | Setor/turno que ainda não lançou |
 | `menu`, `ajuda` ou `0` / `mais` | Menu numerado / outros comandos |

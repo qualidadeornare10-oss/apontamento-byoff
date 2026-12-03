@@ -26,16 +26,17 @@ var TZ = 'America/Sao_Paulo';
 
 // Piloto: só estes 10 setores são aceitos (mesmos ids do app.js).
 // cods = códigos Q aceitos em cada setor (os do Diário de Produção de papel do setor).
+// antigos = nomes anteriores do setor, para os lançamentos antigos continuarem no setor certo.
 var SETORES = {
   'tagliabue': { nome: 'TAGLIABUE',
     cods: ['Q1','Q72','Q86','Q94','Q95','Q99','Q118','Q120','Q126','Q147','Q156','Q157','Q170'] },
   'ibotic': { nome: 'IBOTIC',
-    cods: ['Q1','Q72','Q73','Q81','Q88','Q94','Q95','Q120','Q179'] },
+    cods: ['Q1','Q72','Q73','Q81','Q88','Q94','Q95','Q120','Q147','Q179'] },
   'polimento': { nome: 'POLIMENTO',
     cods: ['Q1','Q72','Q73','Q74','Q76','Q77','Q79','Q80','Q81','Q94','Q95','Q99'] },
-  'madeirado-uv': { nome: 'MADEIRADO UV',
+  'madeirado-uv': { nome: 'UV 1', antigos: ['MADEIRADO UV'],
     cods: ['Q1','Q65','Q66','Q79','Q81','Q88','Q92','Q94','Q95','Q96','Q99','Q147','Q201','Q202','Q206','Q207'] },
-  'madeirado-colorido': { nome: 'MADEIRADO COLORIDO',
+  'madeirado-colorido': { nome: 'UV 2', antigos: ['MADEIRADO COLORIDO'],
     cods: ['Q1','Q79','Q80','Q81','Q87','Q88','Q94','Q95','Q99','Q109','Q111','Q126','Q147','Q154'] },
   'aspersul': { nome: 'ASPERSUL',
     cods: ['Q1','Q73','Q77','Q88','Q94','Q95','Q99','Q147','Q177'] },
@@ -359,7 +360,10 @@ function listar_() {
   var ini = Math.max(2, ult - LIMITES.leitura + 1);
   var vals = aba.getRange(ini, 1, ult - ini + 1, cabecalho_().length).getValues();
   var inv = {};
-  Object.keys(SETORES).forEach(function (k) { inv[SETORES[k].nome] = k; });
+  Object.keys(SETORES).forEach(function (k) {
+    inv[SETORES[k].nome] = k;
+    (SETORES[k].antigos || []).forEach(function (n) { inv[n] = k; }); // lançamentos com o nome antigo
+  });
 
   var regs = [];
   vals.forEach(function (l) {

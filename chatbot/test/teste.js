@@ -31,6 +31,16 @@ t('setor sozinho = hoje', function () { var c = cmd('polimento'); assert.deepStr
 t('madeirado uv ganha de uv', function () { assert.strictEqual(cmd('ontem madeirado uv').setor, 'madeirado-uv'); });
 t('uv', function () { assert.strictEqual(cmd('hoje uv').setor, 'madeirado-uv'); });
 t('colorido', function () { assert.strictEqual(cmd('Madeirado Colorido semana').setor, 'madeirado-colorido'); });
+t('uv 1 e uv 2', function () {
+  assert.strictEqual(cmd('hoje uv 1').setor, 'madeirado-uv');
+  assert.strictEqual(cmd('semana UV2').setor, 'madeirado-colorido');
+  var c = cmd('uv 2 semana passada');
+  assert.deepStrictEqual([c.setor, c.ini], ['madeirado-colorido', '2026-11-09']);
+});
+t('uv antes de uma data não come o dia', function () {
+  var c = cmd('uv 10/11');
+  assert.deepStrictEqual([c.setor, c.ini], ['madeirado-uv', '2026-11-10']);
+});
 t('defeitos', function () { var c = cmd('defeitos semana'); assert.deepStrictEqual([c.tipo, c.ini], ['defeitos', '2026-11-16']); });
 t('pendentes', function () { var c = cmd('pendentes'); assert.deepStrictEqual([c.tipo, c.ini], ['pendentes', HOJE]); });
 t('pendentes ontem', function () { assert.strictEqual(cmd('faltando ontem').ini, '2026-11-16'); });
@@ -48,7 +58,7 @@ t('menu principal com as 4 áreas', function () {
   assert.strictEqual(n.menu(false, false), 'O que você deseja?\n\n' +
     '1️⃣ Relatório Buy Off\n2️⃣ Plano de ação\n3️⃣ Agenda\n4️⃣ Procedimentos\n\n' +
     'Responda só com o número\n\n' +
-    '💬 Se quiser ir direto ao ponto, pode mandar sua mensagem também (ex.: *semana uv*)\n\n' +
+    '💬 Se quiser ir direto ao ponto, pode mandar sua mensagem também (ex.: *semana uv 1*)\n\n' +
     '_Digite *sair* para encerrar_');
 });
 t('1 abre os relatórios; 2, 3 e 4 estão em desenvolvimento', function () {
@@ -156,7 +166,7 @@ function setor(txt) { return n.interpretar(txt, HOJE, { qual: 'setor', pendente:
 t('pergunta qual setor', function () {
   assert.strictEqual(n.responder({ tipo: 'escolherSetor', pendente: PEND_HOJE, grupo: false }, dados, HOJE),
     '🏭 *Qual setor?*\n_Resumo de hoje · ter, 17/11_\n\n' +
-    '0️⃣ Todos\n1️⃣ Tagliabue   2️⃣ IBOTIC\n3️⃣ Polimento   4️⃣ Madeirado UV\n5️⃣ Madeirado Colorido   6️⃣ Aspersul\n' +
+    '0️⃣ Todos\n1️⃣ Tagliabue   2️⃣ IBOTIC\n3️⃣ Polimento   4️⃣ UV 1\n5️⃣ UV 2   6️⃣ Aspersul\n' +
     '7️⃣ Aspersul Primer   8️⃣ Lixação Colorido\n9️⃣ Lixação Madeirado   🔟 Sputzza\n\n' +
     'Pode escolher mais de um (ex.: *1 3*)\n*menu* volta ao início');
 });
@@ -240,10 +250,10 @@ t('texto do resumo de hoje', function () {
   var s = n.responder(cmd('hoje'), dados, HOJE);
   assert.ok(s.indexOf('📊 *Resumo de hoje*\n_ter, 17/11_\n\n*38 peças ruins* · 3 lançamentos\n') === 0, s);
   assert.ok(s.indexOf('• Tagliabue · 22 ruins · 1 lançamento') >= 0, s);
-  assert.ok(s.indexOf('• Madeirado UV · 4 ruins · 1 lançamento') >= 0, s);
+  assert.ok(s.indexOf('• UV 1 · 4 ruins · 1 lançamento') >= 0, s);
   assert.ok(s.indexOf('• Polimento · _sem lançamento_') >= 0, s);
   assert.ok(s.indexOf('*Principais defeitos*\nQ72 Pintura escorrida · 12\nQ81 Pintura com impureza · 10\nQ1 Peça batida · 8') >= 0, s);
-  assert.ok(s.indexOf('⏳ *Ainda sem lançamento*\nNoite: Tagliabue, IBOTIC e Madeirado UV\nDia e noite: Polimento, Madeirado Colorido, Aspersul, Aspersul Primer, Lixação Colorido, Lixação Madeirado e Sputzza') >= 0, s);
+  assert.ok(s.indexOf('⏳ *Ainda sem lançamento*\nNoite: Tagliabue, IBOTIC e UV 1\nDia e noite: Polimento, UV 2, Aspersul, Aspersul Primer, Lixação Colorido, Lixação Madeirado e Sputzza') >= 0, s);
 });
 t('texto sem refugo nem produção', function () {
   ['hoje', 'ontem', 'semana', 'semana tagliabue', 'defeitos semana', 'mes'].forEach(function (c) {
