@@ -70,7 +70,7 @@ var ENDPOINT = 'https://script.google.com/macros/s/AKfycb...xyz/exec';
 3. **Settings > Pages**: em *Build and deployment*, escolha **Deploy from a branch**, branch **main**, pasta **/ (root)**, e salve.
 4. Em 1 a 2 minutos o site sai em `https://SEU-USUARIO.github.io/apontamento-buyoff/`.
 
-## Passo 5 · Gerar o QR code (piloto: Tagliabue, IBOTIC, Polimento, Madeirado UV, Madeirado Colorido, Aspersul, Aspersul Primer, Lixação Colorido, Lixação Madeirado e Sputzza)
+## Passo 5 · Gerar o QR code (piloto: Tagliabue, IBOTIC, Polimento, UV 1, UV 2, Aspersul, Aspersul Primer, Lixação Colorido, Lixação Madeirado e Sputzza)
 
 1. Abra o site e vá na aba **Controle**. Entre com a `CHAVE_CONTROLE`.
 2. Abra **Link do QR code**, cole a `CHAVE_LANCAMENTO` e clique em **Gerar link**.

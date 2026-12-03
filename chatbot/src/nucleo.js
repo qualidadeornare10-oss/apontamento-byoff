@@ -13,8 +13,9 @@ var SETORES = [
   { id: 'tagliabue', nome: 'TAGLIABUE', curto: 'Tagliabue', apelidos: ['tagliabue', 'taglia'] },
   { id: 'ibotic', nome: 'IBOTIC', curto: 'IBOTIC', apelidos: ['ibotic'] },
   { id: 'polimento', nome: 'POLIMENTO', curto: 'Polimento', apelidos: ['polimento'] },
-  { id: 'madeirado-uv', nome: 'MADEIRADO UV', curto: 'Madeirado UV', apelidos: ['madeirado uv', 'madeirado-uv', 'uv'] },
-  { id: 'madeirado-colorido', nome: 'MADEIRADO COLORIDO', curto: 'Madeirado Colorido', apelidos: ['madeirado colorido', 'madeirado-colorido', 'colorido'] },
+  // UV 1 e UV 2 se chamavam MADEIRADO UV e MADEIRADO COLORIDO (os ids e os apelidos antigos continuam)
+  { id: 'madeirado-uv', nome: 'UV 1', curto: 'UV 1', apelidos: ['uv 1', 'uv1', 'uv-1', 'madeirado uv', 'madeirado-uv', 'uv'] },
+  { id: 'madeirado-colorido', nome: 'UV 2', curto: 'UV 2', apelidos: ['uv 2', 'uv2', 'uv-2', 'madeirado colorido', 'madeirado-colorido', 'colorido'] },
   { id: 'aspersul', nome: 'ASPERSUL', curto: 'Aspersul', apelidos: ['aspersul'] },
   { id: 'aspersul-primer', nome: 'ASPERSUL PRIMER', curto: 'Aspersul Primer', apelidos: ['aspersul primer', 'aspersul-primer', 'primer'] },
   { id: 'lixacao-colorido', nome: 'LIXAÇÃO COLORIDO', curto: 'Lixação Colorido', apelidos: ['lixacao colorido', 'lixacao-colorido', 'lixa colorido'] },
@@ -249,7 +250,7 @@ function interpretar(texto, hoje, etapa) {
   SETORES.forEach(function (st) { st.apelidos.forEach(function (a) { lista.push([a, st.id]); }); });
   lista.sort(function (a, b) { return b[0].length - a[0].length; });
   for (var i = 0; i < lista.length && !setor; i++) {
-    var re = new RegExp('(^|[^a-z0-9])' + lista[i][0].replace(/[-]/g, '\\-') + '(?=[^a-z0-9]|$)');
+    var re = new RegExp('(^|[^a-z0-9])' + lista[i][0].replace(/[-]/g, '\\-') + '(?=[^a-z0-9]|$)(?![\\/.-]\\d)'); // "uv 1/12" = uv + data
     if (re.test(s)) { setor = lista[i][1]; s = s.replace(re, '$1 '); }
   }
 
@@ -404,7 +405,7 @@ function faltando(registros, dia) {
   return out;
 }
 
-/** Linhas "Noite: Tagliabue, IBOTIC e Madeirado UV" agrupando os setores pelos turnos que faltam. */
+/** Linhas "Noite: Tagliabue, IBOTIC e UV 1" agrupando os setores pelos turnos que faltam. */
 function linhasFaltando(registros, cmd) {
   var s = sel(cmd);
   var f = faltando(registros, cmd.fim).filter(function (x) { return !s || s.indexOf(x.setor) >= 0; });
@@ -550,9 +551,9 @@ function menu(naoEntendi, grupo) {
     'O que você deseja?\n\n' +
     AREAS.map(function (a, i) { return EMOJI_NUM[i + 1] + ' ' + a[0]; }).join('\n') + '\n\n' +
     (grupo ? 'Responda com barra e o número (ex.: */1*)\n\n' +
-             '💬 Se quiser ir direto ao ponto, mande a mensagem com barra (ex.: */semana uv*)'
+             '💬 Se quiser ir direto ao ponto, mande a mensagem com barra (ex.: */semana uv 1*)'
            : 'Responda só com o número\n\n' +
-             '💬 Se quiser ir direto ao ponto, pode mandar sua mensagem também (ex.: *semana uv*)\n\n' +
+             '💬 Se quiser ir direto ao ponto, pode mandar sua mensagem também (ex.: *semana uv 1*)\n\n' +
              '_Digite *sair* para encerrar_');
 }
 
@@ -608,8 +609,8 @@ function textoComandos() {
     '*semana passada* · *mes* · *mes passado*\n' +
     '*17/11* · um dia\n' +
     '*10/11 a 16/11* · um período\n\n' +
-    'Acrescente o setor para detalhar: *semana ibotic*, *ontem uv*\n' +
-    '_Setores: tagliabue, ibotic, polimento, uv, colorido, aspersul, primer, lixa colorido, lixa madeirado, sputzza_';
+    'Acrescente o setor para detalhar: *semana ibotic*, *ontem uv 1*\n' +
+    '_Setores: tagliabue, ibotic, polimento, uv 1, uv 2, aspersul, primer, lixa colorido, lixa madeirado, sputzza_';
 }
 
 /** Rodapé das respostas na conversa (no relatório agendado, grupo é indefinido e não vai rodapé). */
