@@ -341,6 +341,14 @@ t('relatório agendado de ontem tem foto, sem o gráfico por dia', function () {
   c = cmd('01/11'); c.grafico = true;
   assert.strictEqual(n.graficoRelatorio(c, dados), null); // dia sem lançamento: sem foto
 });
+t('foto traz a produção de cada setor na unidade lançada', function () {
+  var c = cmd('ontem'); c.grafico = true;
+  var h = n.graficoRelatorio(c, dados).html;
+  assert.ok(h.indexOf('Produção por setor') >= 0 && h.indexOf('>Polimento<') >= 0 && h.indexOf('>780 peças<') >= 0);
+  h = n.graficoRelatorio(cmd('semana'), dados).html;
+  assert.ok(h.indexOf('>15 pilhas + 580 pç<') >= 0, 'setor que lançou em pilha e em peça mostra as duas');
+  assert.ok(n.graficoRelatorio(cmd('semana ibotic'), dados).html.indexOf('Produção por turno') >= 0);
+});
 t('mensagem depois da foto do agendado', function () {
   var s = n.textoAgendado(cmd('ontem'), 'James');
   assert.strictEqual(s, 'Olá, James! 👋\nEste é o seu relatório de ontem do Buy Off _(seg, 16/11)_.\n\n' +

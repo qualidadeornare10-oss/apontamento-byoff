@@ -776,6 +776,30 @@ function svgCartao(x, y, w, rotulo, valor, cor) {
     svgTexto(x + 22, y + 92, valor, { t: 38, peso: 700, cor: cor || COR.texto });
 }
 
+/**
+ * Produção na unidade em que o operador lançou: "35 pilhas", "2.150 peças",
+ * ou as duas quando o setor lançou parte em pilha e parte em peça ("12 pilhas + 300 pç").
+ */
+function producaoLancada(a) {
+  var p = a.pilhas ? num(a.pilhas) + (a.pilhas === 1 ? ' pilha' : ' pilhas') : '';
+  if (a.pecas && p) return p + ' + ' + num(a.pecas) + ' pç';
+  if (a.pecas) return num(a.pecas) + (a.pecas === 1 ? ' peça' : ' peças');
+  return p || '0';
+}
+
+/** Lista em duas colunas: nome à esquerda, produção à direita. Devolve { svg, altura }. */
+function svgProducao(x, y, w, itens) {
+  var s = [], gap = 20, cw = (w - gap) / 2, lh = 54, rh = 44, linhas = Math.ceil(itens.length / 2);
+  itens.forEach(function (it, i) {
+    var col = i < linhas ? 0 : 1, lin = col ? i - linhas : i; // preenche a 1ª coluna e depois a 2ª
+    var cx = x + col * (cw + gap), cy = y + lin * lh;
+    s.push(svgRet(cx, cy, cw, rh, COR.cartao, 10));
+    s.push(svgTexto(cx + 18, cy + 30, corta(it.nome, 20), { t: 20, peso: 700 }));
+    s.push(svgTexto(cx + cw - 18, cy + 30, it.valor, { t: 20, peso: 700, ancora: 'end', cor: it.cor || COR.barra }));
+  });
+  return { svg: s.join(''), altura: linhas * lh - (lh - rh) };
+}
+
 /** Separa nomes longos em duas linhas ("MADEIRADO" / "COLORIDO"). */
 function nomeEmLinhas(nome) { var p = nome.split(' '); return p.length > 1 ? [p[0], p.slice(1).join(' ')] : [nome]; }
 
@@ -810,6 +834,19 @@ function graficoRelatorio(cmd, registros) {
   out.push(svgCartao(MARGEM + 2 * (cw + 18), 168, cw, 'Lançamentos', num(total.n)));
 
   y = 362;
+  // Produção de cada setor (ou de cada turno, se for um setor só) na unidade em que foi lançada.
+  var prod = (um ? ['Dia', 'Noite'].map(function (t) { return { nome: t, regs: regs.filter(function (r) { return r.turno === t; }) }; })
+    : SETORES.filter(function (st) { return !s || s.indexOf(st.id) >= 0; }).map(function (st) {
+      return { nome: st.curto, regs: regs.filter(function (r) { return r.setor === st.id; }) };
+    })).map(function (g) {
+    var a = agrega(g.regs);
+    return a.n ? { nome: g.nome, valor: producaoLancada(a) } : { nome: g.nome, valor: 'Não lançado', cor: COR.ruim };
+  });
+  out.push(svgSecao(y, 'Produção por ' + (um ? 'turno' : 'setor')));
+  var pr = svgProducao(MARGEM, y + 24, W, prod);
+  out.push(pr.svg);
+  y += 24 + pr.altura + 76;
+
   if (cmd.ini !== cmd.fim) { // um dia só: o gráfico por dia teria uma barra, então não vai
     var grupos = serieTempo(regs, cmd), porSemana = dias(cmd.ini, cmd.fim) > 35;
     out.push(svgSecao(y, 'Produção por ' + (porSemana ? 'semana' : 'dia'), [[COR.barra, pilhas ? 'pilhas' : 'peças']]));
