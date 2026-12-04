@@ -96,6 +96,10 @@ var TURNOS = ['Dia', 'Noite'];
 // Como a produção foi contada: peça a peça ou em pilhas (várias peças)
 var UNIDADES = ['Peça', 'Pilha'];
 
+// Peças estimadas por pilha (estudo das pilhas de 1,70 m). Mesmo valor do app.js e do chatbot.
+// Vai para a coluna "Peças (estim.)": em peça = a produção; em pilha = pilhas × PECAS_POR_PILHA.
+var PECAS_POR_PILHA = 125;
+
 // Lançamentos antigos sem contagem (a opção saiu do formulário; só para leitura)
 var PROD_NAO_CONTADA = 'Não contada';
 
@@ -118,12 +122,20 @@ var COL = { criado: 0, id: 1, data: 2, ano: 3, semana: 4, setor: 5, turno: 6, op
             producao: 8, unidade: 9, ruins: 10, refugo: 11, def0: 12 };
 COL.obs = COL.def0 + DEFEITOS.length;
 COL.fotos = COL.obs + 1;
+COL.pecas = COL.fotos + 1; // entrou depois: fica no fim para não mexer nas colunas que já têm dados
+var TITULO_PECAS = 'Peças (estim.)';
 
 function cabecalho_() {
   return ['Registrado em', 'ID', 'Data', 'Ano', 'Semana', 'Setor', 'Turno', 'Operador',
           'Produção', 'Unidade', 'Peças ruins', 'Refugo %']
     .concat(DEFEITOS.map(function (d) { return d[0] + ' ' + d[1]; }))
-    .concat(['Observação', 'Fotos']);
+    .concat(['Observação', 'Fotos', TITULO_PECAS]);
+}
+
+/** Produção em peças: a contada, ou pilhas × PECAS_POR_PILHA. '' quando não há produção. */
+function pecasEstimadas_(producao, unidade) {
+  if (typeof producao !== 'number' || isNaN(producao)) return '';
+  return unidade === 'Pilha' ? producao * PECAS_POR_PILHA : producao;
 }
 
 // ---------------------------------------------------------------------------
@@ -147,6 +159,30 @@ function mostrarChaves() {
   var props = PropertiesService.getScriptProperties();
   Logger.log('CHAVE_LANCAMENTO (vai no QR code): ' + props.getProperty('CHAVE_LANCAMENTO'));
   Logger.log('CHAVE_CONTROLE (só para quem acompanha os números): ' + props.getProperty('CHAVE_CONTROLE'));
+}
+
+/**
+ * Rode uma vez depois de atualizar o código: preenche "Peças (estim.)" e o Refugo % das linhas
+ * que já existiam (as novas já saem preenchidas). Não mexe em linha que já tem o valor.
+ */
+function preencherPecasEstimadas() {
+  var aba = aba_(), ult = aba.getLastRow();
+  if (ult < 2) return Logger.log('Nenhuma linha para preencher.');
+  var n = ult - 1;
+  var prod = aba.getRange(2, COL.producao + 1, n, 4).getValues(); // Produção, Unidade, Peças ruins, Refugo %
+  var pecas = aba.getRange(2, COL.pecas + 1, n, 1).getValues();
+  var mudou = 0;
+  for (var i = 0; i < n; i++) {
+    if (pecas[i][0] !== '') continue;
+    var p = pecasEstimadas_(prod[i][0], String(prod[i][1]));
+    if (p === '') continue;
+    pecas[i][0] = p;
+    if (prod[i][3] === '' && p > 0) prod[i][3] = (Number(prod[i][2]) || 0) / p;
+    mudou++;
+  }
+  aba.getRange(2, COL.pecas + 1, n, 1).setValues(pecas);
+  aba.getRange(2, COL.producao + 1, n, 4).setValues(prod);
+  Logger.log('Linhas preenchidas: ' + mudou);
 }
 
 /** Gera chaves novas. Use se um QR code ou a chave de controle vazar. */
@@ -212,6 +248,8 @@ function lancar_(dados) {
     var aba = aba_();
     var busca = procurar_(aba, r);
     if (busca.repetido) return resp_({ ok: true, repetido: true, duplicados: 0 }); // reenvio do mesmo lançamento
+    // Cooldown: 1 lançamento por setor, data e turno. Para corrigir, apague a linha antiga na planilha e lance de novo.
+    if (busca.duplicados > 0) return resp_({ ok: false, erro: 'ja_lancado' });
     if (n >= LIMITES.lancamentos10min) return resp_({ ok: false, erro: 'limite' });
     if (r.fotos.length && nf + r.fotos.length > LIMITES.fotos10min) return resp_({ ok: false, erro: 'limite' });
 
@@ -328,9 +366,10 @@ function linha_(r, links) {
     r.producao,
     r.unidade,
     r.ruins,
-    r.unidade === 'Peça' && r.producao > 0 ? r.ruins / r.producao : ''
+    // refugo % sobre as peças (em pilha, sobre as peças estimadas)
+    pecasEstimadas_(r.producao, r.unidade) > 0 ? r.ruins / pecasEstimadas_(r.producao, r.unidade) : ''
   ].concat(DEFEITOS.map(function (x) { return r.defeitos[x[0]] || ''; }))
-   .concat([seguro_(r.obs), links || '']);
+   .concat([seguro_(r.obs), links || '', pecasEstimadas_(r.producao, r.unidade)]);
 }
 
 /** Procura o mesmo ID (reenvio) e conta lançamentos do mesmo setor/data/turno nas últimas 1000 linhas. */
@@ -383,6 +422,8 @@ function listar_() {
       producao: typeof l[COL.producao] === 'number' ? l[COL.producao] : (l[COL.producao] === '' || l[COL.producao] === PROD_NAO_CONTADA ? null : Number(l[COL.producao]) || 0),
       unidade: String(l[COL.unidade]) === 'Pilha' ? 'Pilha' : 'Peça',
       ruins: Number(l[COL.ruins]) || 0,
+      // peças da coluna "Peças (estim.)"; linha antiga sem o valor: null (quem lê calcula)
+      pecas: typeof l[COL.pecas] === 'number' ? l[COL.pecas] : null,
       defeitos: def,
       obs: String(l[COL.obs] || ''),
       fotos: String(l[COL.fotos] || '').split('\n').filter(function (u) { return /^https:\/\//.test(u); }).length
@@ -410,6 +451,13 @@ function aba_() {
   // planilhas criadas antes das fotos: acrescenta o título da coluna nova
   var celFotos = aba.getRange(1, COL.fotos + 1);
   if (celFotos.getValue() === '') celFotos.setValue('Fotos').setFontWeight('bold');
+  // aba criada antes das peças estimadas: abre espaço e põe o título da coluna nova
+  if (aba.getMaxColumns() < COL.pecas + 1) aba.insertColumnsAfter(aba.getMaxColumns(), COL.pecas + 1 - aba.getMaxColumns());
+  var celPecas = aba.getRange(1, COL.pecas + 1);
+  if (celPecas.getValue() === '') {
+    celPecas.setValue(TITULO_PECAS).setFontWeight('bold');
+    if (aba.getMaxRows() > 1) aba.getRange(2, COL.pecas + 1, aba.getMaxRows() - 1, 1).setNumberFormat('#,##0');
+  }
   return aba;
 }
 

@@ -146,7 +146,7 @@ A pasta [`chatbot/`](chatbot/README.md) tem um chatbot (n8n + WAHA em Docker) qu
 | Fotos maliciosas ou enormes | O servidor só aceita até 3 arquivos JPEG (verifica a assinatura do arquivo), de até 600 KB cada, com teto de 300 fotos a cada 10 minutos. Nomes dos arquivos são montados só com campos já validados. |
 | Fotos expostas na internet | A pasta do Drive é privada (não é compartilhada por link). O site e a aba Controle nunca mostram as imagens. |
 | Localização do celular embutida na foto | A foto é recodificada no celular antes do envio, o que descarta os dados EXIF (GPS, modelo do aparelho). |
-| Lançamento duplicado por internet ruim (clicar duas vezes, reenviar) | Cada lançamento tem um ID único; reenvio do mesmo ID não grava de novo. Aviso quando já existe lançamento do mesmo setor/data/turno. |
+| Lançamento duplicado por internet ruim (clicar duas vezes, reenviar) | Cada lançamento tem um ID único; reenvio do mesmo ID não grava de novo. Só 1 lançamento por setor/data/turno: o segundo é recusado (para corrigir, apague a linha na planilha e lance de novo). |
 | Enxurrada de envios | Teto de 300 gravações a cada 10 minutos e limite de tamanho por requisição. |
 | Vazamento de detalhes técnicos | Erros internos voltam só como `interno`; o detalhe fica no log do Apps Script. |
 | Chave aparecendo em logs de servidor | A chave viaja no corpo do POST, não na URL. No link do QR ela fica depois do `#`, que o navegador não envia ao servidor, e é apagada da barra ao abrir. |

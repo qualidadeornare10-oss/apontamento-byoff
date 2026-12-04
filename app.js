@@ -4,6 +4,9 @@
   // ======================= CONFIGURAÇÃO =======================
   // Cole aqui a URL do App da Web do Apps Script (termina em /exec).
   var ENDPOINT = 'https://script.google.com/macros/s/AKfycbxtB7gWnI8zbeGMkJGh0ulFKONBBezkV8tbYqJUIl1CXhkCbEQ__VDBfY2SE1c4ru8/exec';
+  // Estimativa de peças quando a produção é lançada em pilhas (estudo das pilhas de 1,70 m).
+  // Mesmo valor do chatbot (chatbot/src/nucleo.js). Para mudar, troque nos dois.
+  var PECAS_POR_PILHA = 125;
   // ============================================================
 
   var LS_LANC = 'buyoff_chave_lancamento'; // localStorage: fica no aparelho do setor
@@ -144,6 +147,7 @@
     if (c === 'nao_configurado') return 'O formulário ainda não foi ligado à planilha (URL do App da Web não configurada).';
     if (c === 'chave_invalida') return 'Este aparelho não tem acesso válido. Abra o formulário de novo pelo QR code.';
     if (c === 'dados_invalidos') return 'Lançamento recusado: ' + (typeof e.detalhe === 'string' ? e.detalhe : 'confira os campos.');
+    if (c === 'ja_lancado') return 'Este setor já lançou nesta data e turno. É permitido só 1 lançamento por setor, data e turno. Se precisar corrigir, fale com a qualidade.';
     if (c === 'limite') return 'Muitos lançamentos em pouco tempo. Aguarde alguns minutos e tente de novo.';
     if (c === 'ocupado') return 'O servidor está ocupado. Tente de novo em instantes.';
     return 'Não foi possível registrar agora. Seus dados continuam na tela: tente de novo em instantes.';
@@ -218,11 +222,13 @@
   // Produção: contada em peças (uma a uma) ou em pilhas (várias peças).
   function unidade() { return $('un-pilha').checked ? 'Pilha' : 'Peça'; }
   function producao() { var v = parseInt($('producao').value, 10); return isNaN(v) ? null : v; }
+  // Produção em peças: a contada, ou pilhas × PECAS_POR_PILHA (estimativa).
+  function estimaPecas(p) { return p > 0 ? (unidade() === 'Pilha' ? p * PECAS_POR_PILHA : p) : 0; }
   function atualizaUnidade() {
     var pilha = unidade() === 'Pilha';
     $('prod-l').textContent = pilha ? 'Produção total (pilhas)' : 'Produção total (peças)';
     $('prod-h').textContent = pilha
-      ? 'Informe quantas pilhas passaram no turno. Os defeitos continuam sendo lançados por peça.'
+      ? 'Informe quantas pilhas passaram no turno. Os defeitos continuam sendo lançados por peça. A estimativa usa 1 pilha ≈ ' + PECAS_POR_PILHA + ' peças.'
       : 'Informe quantas peças passaram no turno, contadas uma a uma.';
     atualizaTotais();
   }
@@ -230,9 +236,20 @@
   function atualizaTotais() {
     idAtual = null;
     var o = qtdDefeitos(), r = somaRuins(o), p = producao();
+    var est = estimaPecas(p), pilha = unidade() === 'Pilha';
     $('tot-ruins').textContent = nfmt(r);
-    // refugo % só faz sentido com produção em peças
-    $('tot-pct').textContent = p && unidade() === 'Peça' ? pct(r, p) : '-';
+    // em pilhas o refugo % usa as peças estimadas (≈)
+    $('tot-pct').textContent = est ? (pilha ? '≈' : '') + pct(r, est) : '-';
+    $('tot-pct-l').textContent = pilha ? 'Refugo (estim.)' : 'Refugo';
+    // quadro para o operador: peças estimadas, refugo estimado e pedido de retorno
+    var e = $('prod-est'); e.textContent = '';
+    if (pilha && p > 0) {
+      e.appendChild(h('div', null, 'Estimativa: ', h('b', null, '≈ ' + nfmt(est) + ' peças'),
+        ' (' + nfmt(p) + (p === 1 ? ' pilha' : ' pilhas') + ' × ' + PECAS_POR_PILHA + ')'));
+      e.appendChild(h('div', null, 'Refugo estimado: ', h('b', {class: r ? 'bad' : ''}, '≈ ' + pct(r, est)),
+        ' (' + nfmt(r) + (r === 1 ? ' peça ruim)' : ' peças ruins)')));
+      e.appendChild(h('div', {class: 'hint'}, 'A estimativa não bate com a sua pilha? Conte quantas peças tinha no campo Observação.'));
+    }
     DEFEITOS.forEach(function (d) { $('row-' + d[0]).classList.toggle('on', !!o[d[0]]); });
   }
   $('producao').addEventListener('input', atualizaTotais);
@@ -260,14 +277,14 @@
   }
   selSetor.addEventListener('change', function () { atualizaOperadores(); mostraCodigos(); });
 
-  // Aviso prévio só funciona com os lançamentos carregados (aparelho com acesso ao Controle).
-  // O servidor também avisa depois do envio.
+  // Cooldown: 1 lançamento por setor, data e turno (o servidor recusa o segundo com 'ja_lancado').
+  // O aviso prévio só funciona com os lançamentos carregados (aparelho com acesso ao Controle).
   function verificaDuplicado() {
     var box = $('dup'); var id = selSetor.value, d = $('data').value, t = turnoAtual();
     var achou = id && d ? registros.filter(function (r) { return r.setor === id && r.data === d && r.turno === t; }) : [];
     if (achou.length) {
       box.hidden = false;
-      box.textContent = 'Já existe lançamento deste setor em ' + brData(d) + ', turno ' + t + ' (operador: ' + (achou[0].operador || 'sem nome') + '). Se for outro lançamento, pode continuar.';
+      box.textContent = 'Este setor já lançou em ' + brData(d) + ', turno ' + t + ' (operador: ' + (achou[0].operador || 'sem nome') + '). É permitido só 1 lançamento por setor, data e turno.';
     } else box.hidden = true;
   }
 
@@ -360,11 +377,10 @@
     salvando = true; $('enviar').disabled = true; $('enviar').textContent = nFotos ? 'Enviando fotos…' : 'Registrando…';
     api('lancar', {chave: chaveLanc, dados: dados}, nFotos ? 120000 : 25000).then(function (j) {
       var txt = setor.nome + ' · ' + brData(data) + ' · turno ' + dados.turno + ': ' + (un === 'Pilha'
-        ? nfmt(p) + (p === 1 ? ' pilha, ' : ' pilhas, ') + nfmt(ruins) + ' peças ruins.'
+        ? nfmt(p) + (p === 1 ? ' pilha' : ' pilhas') + ' (≈ ' + nfmt(p * PECAS_POR_PILHA) + ' peças), ' + nfmt(ruins) + ' peças ruins (≈' + pct(ruins, p * PECAS_POR_PILHA) + ').'
         : nfmt(p) + ' peças, ' + nfmt(ruins) + ' ruins (' + pct(ruins, p) + ').');
       if (nFotos) txt += ' ' + nFotos + (nFotos > 1 ? ' fotos anexadas.' : ' foto anexada.');
       if (j.repetido) txt += ' (Este lançamento já tinha chegado na primeira tentativa.)';
-      else if (j.duplicados > 0) txt += ' Atenção: já havia ' + nfmt(j.duplicados) + ' lançamento(s) deste setor nesta data e turno.';
       $('done-txt').textContent = txt;
       $('form').hidden = true; $('done').hidden = false; window.scrollTo(0, 0);
       idAtual = null;
@@ -445,23 +461,30 @@
       return (!selSem.value || chaveSem(r) === selSem.value) && (!selFS.value || r.setor === selFS.value) && (!selFT.value || r.turno === selFT.value);
     });
   }
+  // peças de um lançamento em pilha: coluna "Peças (estim.)" da planilha; linha antiga sem ela: calcula
+  function pecasDaPilha(r) { return typeof r.pecas === 'number' ? r.pecas : (Number(r.producao) || 0) * PECAS_POR_PILHA; }
   function textoProd(r) {
     if (r.producao == null) return 'Não contada';
-    return r.unidade === 'Pilha' ? nfmt(r.producao) + (Number(r.producao) === 1 ? ' pilha' : ' pilhas') : nfmt(r.producao);
+    // em pilhas: peças estimadas e as pilhas entre parênteses ("≈1.250 (10 pilhas)")
+    return r.unidade === 'Pilha'
+      ? '≈' + nfmt(pecasDaPilha(r)) + ' (' + nfmt(r.producao) + (Number(r.producao) === 1 ? ' pilha)' : ' pilhas)')
+      : nfmt(r.producao);
   }
   function renderControle() {
-    var lista = filtrados(), prod = 0, pilhas = 0, ruins = 0, ruinsContados = 0, porCod = {};
+    var lista = filtrados(), prod = 0, pilhas = 0, pecasPilhas = 0, ruins = 0, ruinsContados = 0, porCod = {};
     lista.forEach(function (r) {
       ruins += Number(r.ruins) || 0;
       if (r.producao == null) {} // lançamento antigo sem contagem
-      else if (r.unidade === 'Pilha') pilhas += Number(r.producao) || 0;
+      else if (r.unidade === 'Pilha') { pilhas += Number(r.producao) || 0; pecasPilhas += pecasDaPilha(r); ruinsContados += Number(r.ruins) || 0; }
       else { prod += Number(r.producao) || 0; ruinsContados += Number(r.ruins) || 0; }
       var d = r.defeitos || {};
       for (var k in d) if (Object.prototype.hasOwnProperty.call(DESC, k)) porCod[k] = (porCod[k] || 0) + (Number(d[k]) || 0);
     });
-    $('k-n').textContent = nfmt(lista.length); $('k-prod').textContent = nfmt(prod);
-    $('k-pilhas').textContent = pilhas ? '+ ' + nfmt(pilhas) + (pilhas === 1 ? ' pilha' : ' pilhas') : '';
-    $('k-ruins').textContent = nfmt(ruins); $('k-pct').textContent = pct(ruinsContados, prod); // refugo só onde a produção foi contada em peças
+    // produção em peças: contadas + pilhas × PECAS_POR_PILHA (≈ quando teve pilha); as pilhas aparecem embaixo
+    var est = prod + pecasPilhas, ap = pilhas ? '≈' : '';
+    $('k-n').textContent = nfmt(lista.length); $('k-prod').textContent = ap + nfmt(est);
+    $('k-pilhas').textContent = pilhas ? '(' + nfmt(pilhas) + (pilhas === 1 ? ' pilha' : ' pilhas') + (prod ? ' + ' + nfmt(prod) + ' peças' : '') + ')' : '';
+    $('k-ruins').textContent = nfmt(ruins); $('k-pct').textContent = est ? ap + pct(ruinsContados, est) : '-';
 
     var par = $('pareto'); par.textContent = '';
     var cods = Object.keys(porCod).filter(function (k) { return porCod[k] > 0; }).sort(function (a, b) { return porCod[b] - porCod[a]; });
@@ -480,7 +503,9 @@
       tb.appendChild(h('tr', null,
         h('td', null, brData(r.data)), h('td', null, String(r.setorNome || r.setor || '')), h('td', null, String(r.turno || '')),
         h('td', null, String(r.operador || '')), h('td', {class: 'num'}, textoProd(r)), h('td', {class: 'num'}, nfmt(r.ruins)),
-        h('td', {class: 'num'}, r.producao == null || r.unidade === 'Pilha' ? '-' : pct(Number(r.ruins) || 0, Number(r.producao) || 0)),
+        h('td', {class: 'num'}, r.producao == null ? '-' : r.unidade === 'Pilha'
+          ? '≈' + pct(Number(r.ruins) || 0, pecasDaPilha(r))
+          : pct(Number(r.ruins) || 0, Number(r.producao) || 0)),
         h('td', {class: 'num'}, Number(r.fotos) > 0 ? nfmt(r.fotos) : '-')));
     });
     var tv = $('tvazio');
