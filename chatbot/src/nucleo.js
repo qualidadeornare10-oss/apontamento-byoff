@@ -8,6 +8,10 @@
 
 var TZ = 'America/Sao_Paulo';
 
+// Peças estimadas por pilha (estudo das pilhas de 1,70 m). Mesmo valor do formulário (app.js).
+// Produção lançada em pilhas vira peças = pilhas × PECAS_POR_PILHA, sempre marcada com "≈".
+var PECAS_POR_PILHA = 125;
+
 // Mesmos ids e nomes do app.js / Code.gs. "curto" = nome nas mensagens; "apelidos" = como o pessoal escreve.
 var SETORES = [
   { id: 'tagliabue', nome: 'TAGLIABUE', curto: 'Tagliabue', apelidos: ['tagliabue', 'taglia'] },
@@ -334,20 +338,29 @@ function filtrar(registros, cmd) {
 
 /**
  * Soma um conjunto de lançamentos.
- * Refugo % = ruins / produção, só com lançamentos contados em peças
- * (em pilhas não dá para comparar, como no formulário e na planilha).
+ * Produção em peças (pecasEst) = peças contadas + pilhas × PECAS_POR_PILHA; estimado = teve pilha.
+ * Refugo % = ruins / pecasEst, só com lançamentos que informaram a produção.
+ * (ruinsPeca e refugoContado: só o que foi contado peça a peça, sem estimativa.)
  */
 function agrega(regs) {
-  var a = { n: 0, pecas: 0, pilhas: 0, ruins: 0, ruinsPeca: 0, defeitos: {}, turnos: {} };
+  var a = { n: 0, pecas: 0, pilhas: 0, pecasPilha: 0, ruins: 0, ruinsPeca: 0, ruinsProd: 0, defeitos: {}, turnos: {} };
   regs.forEach(function (r) {
     a.n++;
     a.ruins += r.ruins || 0;
     a.turnos[r.turno] = (a.turnos[r.turno] || 0) + 1;
-    if (r.unidade === 'Pilha') a.pilhas += r.producao || 0;
-    else if (r.producao !== null && r.producao !== undefined) { a.pecas += r.producao; a.ruinsPeca += r.ruins || 0; }
+    if (r.unidade === 'Pilha') {
+      a.pilhas += r.producao || 0;
+      // peças da planilha (coluna "Peças (estim.)"); linha antiga sem o valor: calcula aqui
+      a.pecasPilha += typeof r.pecas === 'number' ? r.pecas : (r.producao || 0) * PECAS_POR_PILHA;
+      if (r.producao != null) a.ruinsProd += r.ruins || 0;
+    }
+    else if (r.producao !== null && r.producao !== undefined) { a.pecas += r.producao; a.ruinsPeca += r.ruins || 0; a.ruinsProd += r.ruins || 0; }
     Object.keys(r.defeitos || {}).forEach(function (c) { a.defeitos[c] = (a.defeitos[c] || 0) + r.defeitos[c]; });
   });
-  a.refugo = a.pecas > 0 ? a.ruinsPeca / a.pecas : null;
+  a.pecasEst = a.pecas + a.pecasPilha;
+  a.estimado = a.pilhas > 0;
+  a.refugo = a.pecasEst > 0 ? a.ruinsProd / a.pecasEst : null;
+  a.refugoContado = a.pecas > 0 ? a.ruinsPeca / a.pecas : null;
   return a;
 }
 
@@ -370,8 +383,29 @@ function maiuscula(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
 function pecasRuins(n) { return num(n) + (n === 1 ? ' peça ruim' : ' peças ruins'); }
 function lancamentos(n) { return n + (n === 1 ? ' lançamento' : ' lançamentos'); }
-/** "780 peças · 22 ruins": o que vai nas linhas de setor, turno e dia (produção na unidade lançada). */
-function prodRuins(a) { return producaoLancada(a) + ' · ' + num(a.ruins) + (a.ruins === 1 ? ' ruim' : ' ruins'); }
+/** "≈" quando a produção tem pilhas (peças estimadas). */
+function aprox(a) { return a.estimado ? '≈' : ''; }
+/** Refugo com uma casa: "1,8%" ou "≈1,0%"; "-" sem produção. */
+function pctRefugo(a) { return a.refugo === null ? '-' : aprox(a) + (a.refugo * 100).toFixed(1).replace('.', ',') + '%'; }
+/** Produção em peças: "780 peças", "≈3.875 peças". */
+function producaoPecas(a) { return aprox(a) + num(a.pecasEst) + (a.pecasEst === 1 ? ' peça' : ' peças'); }
+/**
+ * Produção como foi lançada: "15 pilhas", "2.150 peças" ou "15 pilhas + 580 pç".
+ */
+function producaoLancada(a) {
+  var p = a.pilhas ? num(a.pilhas) + (a.pilhas === 1 ? ' pilha' : ' pilhas') : '';
+  if (a.pecas && p) return p + ' + ' + num(a.pecas) + ' pç';
+  if (a.pecas) return num(a.pecas) + (a.pecas === 1 ? ' peça' : ' peças');
+  return p || '0';
+}
+/** Peças primeiro e, se lançou pilha, as pilhas entre parênteses: "≈1.875 peças (15 pilhas)"; só peças: "2.150 peças". */
+function producaoComEstimada(a) { return producaoPecas(a) + (a.pilhas ? ' (' + producaoLancada(a) + ')' : ''); }
+/** "780 peças · 22 ruins (2,8%)", "≈1.875 peças (15 pilhas) · 4 ruins (≈0,2%)": linhas de setor, turno e dia. */
+function prodRuins(a) {
+  return producaoComEstimada(a) + ' · ' + num(a.ruins) + (a.ruins === 1 ? ' ruim' : ' ruins') + (a.refugo !== null ? ' (' + pctRefugo(a) + ')' : '');
+}
+/** Nota no fim do texto quando alguma produção foi estimada a partir de pilhas. */
+function notaEstimativa(a) { return a.estimado ? ['', '_≈ estimado: 1 pilha = ' + PECAS_POR_PILHA + ' peças_'] : []; }
 
 /** "Resumo da semana", "Defeitos de ontem" (sem os setores). */
 function tituloBase(cmd) { return (cmd.tipo === 'defeitos' ? 'Defeitos' : 'Resumo') + (cmd.quando ? ' ' + cmd.quando : ''); }
@@ -426,7 +460,7 @@ function blocoFaltando(registros, cmd, hoje) {
 }
 
 /**
- * Resumo em texto: produção (na unidade lançada) e peças ruins; refugo % não entra,
+ * Resumo em texto: produção em peças (pilhas viram peças estimadas, com "≈"), peças ruins e refugo %,
  * por setor (ou, com um setor só, por turno) e os principais defeitos.
  */
 function relatorioResumo(cmd, registros, hoje) {
@@ -436,7 +470,8 @@ function relatorioResumo(cmd, registros, hoje) {
   if (!regs.length) {
     L.push('Nenhum lançamento ' + (cmd.ini === cmd.fim ? 'neste dia.' : 'no período.'));
   } else {
-    L.push('Produção: *' + producaoLancada(total) + '* · *' + pecasRuins(total.ruins) + '*');
+    L.push('Produção: *' + producaoPecas(total) + '*' + (total.pilhas ? ' (' + producaoLancada(total) + ')' : ''));
+    L.push('Refugadas: *' + pecasRuins(total.ruins) + '* · *' + pctRefugo(total) + '*');
     if (!um) {
       L.push('', '*Setores*');
       SETORES.filter(function (st) { return !s || s.indexOf(st.id) >= 0; }).forEach(function (st) {
@@ -457,7 +492,7 @@ function relatorioResumo(cmd, registros, hoje) {
         }
       }
     }
-    L = L.concat(blocoDefeitos(total.defeitos, um ? 5 : 3));
+    L = L.concat(blocoDefeitos(total.defeitos, um ? 5 : 3)).concat(notaEstimativa(total));
   }
 
   if (!um) L = L.concat(blocoFaltando(registros, cmd, hoje)); // com um setor só, os turnos já mostram
@@ -472,7 +507,7 @@ function relatorioDefeitos(cmd, registros) {
     L.push(regs.length ? 'Nenhum defeito lançado. 👏' : 'Nenhum lançamento ' + (cmd.ini === cmd.fim ? 'neste dia.' : 'no período.'));
     return L.join('\n');
   }
-  L.push('*' + pecasRuins(a.ruins) + '* · ' + lancamentos(a.n), '');
+  L.push('*' + pecasRuins(a.ruins) + '*' + (a.refugo !== null ? ' · refugo *' + pctRefugo(a) + '*' : '') + ' · ' + lancamentos(a.n), '');
   top.forEach(function (d, i) {
     L.push((i + 1) + '. ' + descDefeito(d[0]) + ' · *' + num(d[1]) + '*' + (a.ruins ? ' (' + Math.round(100 * d[1] / a.ruins) + '%)' : ''));
   });
@@ -481,10 +516,10 @@ function relatorioDefeitos(cmd, registros) {
     SETORES.filter(function (st) { return !s || s.indexOf(st.id) >= 0; }).forEach(function (st) {
       var as = agrega(regs.filter(function (r) { return r.setor === st.id; }));
       var t1 = topDefeitos(as.defeitos, 1)[0];
-      if (as.ruins) L.push('• ' + st.curto + ' · ' + num(as.ruins) + ' ruins' + (t1 ? ' · mais comum ' + t1[0] : ''));
+      if (as.ruins) L.push('• ' + st.curto + ' · ' + num(as.ruins) + ' ruins' + (as.refugo !== null ? ' (' + pctRefugo(as) + ')' : '') + (t1 ? ' · mais comum ' + t1[0] : ''));
     });
   }
-  return L.join('\n');
+  return L.concat(notaEstimativa(a)).join('\n');
 }
 
 function relatorioPendentes(cmd, registros, hoje) {
@@ -705,10 +740,10 @@ function serieTempo(regs, cmd) {
 /** Rótulo do eixo: inteiro sem casas, fração com uma casa (eixo de 0 a 10 tem 2,5). */
 function eixo(v) { return v % 1 ? String(r1(v)).replace('.', ',') : numCurto(v); }
 
-/** Colunas de produção (pilhas ou peças) por dia ou por semana. */
-function svgTempo(x, y, w, h, grupos, pilhas) {
+/** Colunas de produção em peças (com as estimadas das pilhas) por dia ou por semana. */
+function svgTempo(x, y, w, h, grupos) {
   var s = [], n = grupos.length;
-  var vals = grupos.map(function (g) { return pilhas ? g.a.pilhas : g.a.pecas; });
+  var vals = grupos.map(function (g) { return g.a.pecasEst; });
   var maxV = teto(Math.max.apply(null, vals.concat([0])));
   var px = x + 80, pw = w - 100, ph = h - 64, base = y + ph, hb = ph - 34;
 
@@ -746,9 +781,11 @@ function svgColunas(x, y, w, h, itens) {
   var estreito = slot < 120, tR = estreito ? 15 : 18, tS = estreito ? 14 : 16, lh = estreito ? 19 : 22;
   s.push(svgLinha(x, base, x + w, base, COR.fraco, 1.5));
   itens.forEach(function (it, i) {
-    var cx = x + slot * i + slot / 2, bh = it.valor ? (ph - 30) * it.valor / maxV : 0;
+    var cx = x + slot * i + slot / 2, bh = it.valor ? (ph - 56) * it.valor / maxV : 0; // espaço em cima para o número e o refugo %
     if (bh) s.push(svgRet(cx - bw / 2, base - bh, bw, bh, COR.ruim, 4));
     if (it.texto) s.push(svgTexto(cx, base - bh - 10, it.texto, { t: 22, cor: COR.texto, ancora: 'middle', peso: 700 }));
+    // refugo % em cima do número de peças ruins
+    if (it.texto2) s.push(svgTexto(cx, base - bh - 38, it.texto2, { t: tS, cor: COR.ruim, ancora: 'middle', peso: 700 }));
     it.rotulo.forEach(function (l, j) { s.push(svgTexto(cx, base + 26 + j * lh, l, { t: tR, ancora: 'middle', peso: 700 })); });
     // "Não lançado" em destaque logo abaixo do nome do setor.
     if (it.sub) s.push(svgTexto(cx, base + 26 + it.rotulo.length * lh + 2, it.sub, { t: tS, cor: COR.ruim, ancora: 'middle', peso: 700 }));
@@ -776,26 +813,29 @@ function svgCartao(x, y, w, rotulo, valor, cor) {
     svgTexto(x + 22, y + 92, valor, { t: 38, peso: 700, cor: cor || COR.texto });
 }
 
-/**
- * Produção na unidade em que o operador lançou: "35 pilhas", "2.150 peças",
- * ou as duas quando o setor lançou parte em pilha e parte em peça ("12 pilhas + 300 pç").
- */
-function producaoLancada(a) {
-  var p = a.pilhas ? num(a.pilhas) + (a.pilhas === 1 ? ' pilha' : ' pilhas') : '';
-  if (a.pecas && p) return p + ' + ' + num(a.pecas) + ' pç';
-  if (a.pecas) return num(a.pecas) + (a.pecas === 1 ? ' peça' : ' peças');
-  return p || '0';
+/** Produção curta para o painel: "2.150 pç", "≈12,5 mil pç". */
+function pecasCurto(a) { return aprox(a) + numCurto(a.pecasEst) + ' pç'; }
+/** Pilhas lançadas, curtas: "15 pilhas", "15 pilhas + 580 pç"; vazio sem pilha. */
+function pilhasCurto(a) {
+  if (!a.pilhas) return '';
+  return num(a.pilhas) + (a.pilhas === 1 ? ' pilha' : ' pilhas') + (a.pecas ? ' + ' + numCurto(a.pecas) + ' pç' : '');
 }
 
-/** Lista em duas colunas: nome à esquerda, produção à direita. Devolve { svg, altura }. */
+/**
+ * Lista em duas colunas: nome à esquerda, produção à direita. Devolve { svg, altura }.
+ * it.sub (pilhas lançadas) vai entre parênteses depois das peças, em cinza.
+ */
 function svgProducao(x, y, w, itens) {
   var s = [], gap = 20, cw = (w - gap) / 2, lh = 54, rh = 44, linhas = Math.ceil(itens.length / 2);
   itens.forEach(function (it, i) {
     var col = i < linhas ? 0 : 1, lin = col ? i - linhas : i; // preenche a 1ª coluna e depois a 2ª
     var cx = x + col * (cw + gap), cy = y + lin * lh;
+    // texto longo (nome grande + pilhas e peças): letra menor para não encostar no nome
+    var t = (it.nome.length + it.valor.length + (it.sub ? it.sub.length + 3 : 0)) > 36 ? 17 : 20;
     s.push(svgRet(cx, cy, cw, rh, COR.cartao, 10));
     s.push(svgTexto(cx + 18, cy + 30, corta(it.nome, 20), { t: 20, peso: 700 }));
-    s.push(svgTexto(cx + cw - 18, cy + 30, it.valor, { t: 20, peso: 700, ancora: 'end', cor: it.cor || COR.barra }));
+    s.push('<text x="' + r1(cx + cw - 18) + '" y="' + r1(cy + 30) + '" font-size="' + t + '" font-weight="700" text-anchor="end" fill="' +
+      (it.cor || COR.barra) + '">' + esc(it.valor) + (it.sub ? '<tspan fill="' + COR.sec + '" font-weight="400"> (' + esc(it.sub) + ')</tspan>' : '') + '</text>');
   });
   return { svg: s.join(''), altura: linhas * lh - (lh - rh) };
 }
@@ -809,16 +849,14 @@ function nomeEmLinhas(nome) { var p = nome.split(' '); return p.length > 1 ? [p[
  * ou { html, largura, altura, legenda } para o Gotenberg desenhar e o WAHA mandar como foto.
  * Um dia só também tem foto quando cmd.grafico = true (relatório agendado): sai sem o gráfico por dia.
  *
- * Produção em pilhas, que é como quase todos os setores lançam. Só vira peças quando não há
- * nenhuma pilha no que foi pedido (ex.: só a IBOTIC). As peças de quem conta em peças aparecem
- * à parte no cartão ("+ 2.150 pç"), sem somar pilha com peça.
+ * Produção sempre em peças: as pilhas viram peças estimadas (pilhas × PECAS_POR_PILHA, com "≈"),
+ * somadas às peças contadas. Cada setor/turno mostra também peças ruins e refugo %.
  */
 function graficoRelatorio(cmd, registros) {
   if (!cmd || (cmd.tipo !== 'resumo' && cmd.tipo !== 'defeitos') || (cmd.ini === cmd.fim && !cmd.grafico)) return null;
   var regs = filtrar(registros, cmd);
   if (!regs.length) return null;
   var total = agrega(regs), s = sel(cmd), um = unico(cmd);
-  var pilhas = total.pilhas > 0 || !total.pecas;
   // Vários setores: o título fica curto e os setores vão na linha de baixo.
   var titulo = s && !um ? tituloBase(cmd) : tituloDe(cmd);
   var sub = cmd.rotulo + (s && !um ? ' · ' + lista(s.map(curtoSetor)) : '');
@@ -827,20 +865,21 @@ function graficoRelatorio(cmd, registros) {
   out.push(svgTexto(MARGEM, 88, corta(titulo, 40), { t: 44, peso: 700 }));
   out.push(svgTexto(MARGEM, 132, corta(sub, 72), { t: 26, cor: COR.sec }));
 
-  var cw = (W - 2 * 18) / 3, extra = pilhas && total.pecas ? ' · + ' + numCurto(total.pecas) + ' pç' : '';
-  out.push(svgCartao(MARGEM, 168, cw, 'Produção' + extra,
-    pilhas ? num(total.pilhas) + (total.pilhas === 1 ? ' pilha' : ' pilhas') : num(total.pecas) + ' pç'));
-  out.push(svgCartao(MARGEM + (cw + 18), 168, cw, 'Peças ruins', num(total.ruins), COR.ruim));
-  out.push(svgCartao(MARGEM + 2 * (cw + 18), 168, cw, 'Lançamentos', num(total.n)));
+  // Cartão de produção mais largo: peças (estimadas, se teve pilha) e as pilhas lançadas entre parênteses.
+  var cw = (W - 2 * 18) / 4, cp = 2 * cw;
+  out.push(svgCartao(MARGEM, 168, cp, total.pilhas ? 'Produção estimada (' + pilhasCurto(total) + ')' : 'Produção',
+    aprox(total) + num(total.pecasEst) + ' peças'));
+  out.push(svgCartao(MARGEM + cp + 18, 168, cw, 'Peças refugadas', num(total.ruins), COR.ruim));
+  out.push(svgCartao(MARGEM + cp + cw + 36, 168, cw, 'Refugo', pctRefugo(total), COR.ruim));
 
   y = 362;
-  // Produção de cada setor (ou de cada turno, se for um setor só) na unidade em que foi lançada.
+  // Produção em peças de cada setor (ou de cada turno, se for um setor só); o refugo % fica no gráfico de peças ruins.
   var prod = (um ? ['Dia', 'Noite'].map(function (t) { return { nome: t, regs: regs.filter(function (r) { return r.turno === t; }) }; })
     : SETORES.filter(function (st) { return !s || s.indexOf(st.id) >= 0; }).map(function (st) {
       return { nome: st.curto, regs: regs.filter(function (r) { return r.setor === st.id; }) };
     })).map(function (g) {
     var a = agrega(g.regs);
-    return a.n ? { nome: g.nome, valor: producaoLancada(a) } : { nome: g.nome, valor: 'Não lançado', cor: COR.ruim };
+    return a.n ? { nome: g.nome, valor: pecasCurto(a), sub: pilhasCurto(a) } : { nome: g.nome, valor: 'Não lançado', cor: COR.ruim };
   });
   out.push(svgSecao(y, 'Produção por ' + (um ? 'turno' : 'setor')));
   var pr = svgProducao(MARGEM, y + 24, W, prod);
@@ -851,14 +890,15 @@ function graficoRelatorio(cmd, registros) {
   // a "Produção por setor" já diz o que importa.
   if (dias(cmd.ini, cmd.fim) > 7) {
     var grupos = serieTempo(regs, cmd), porSemana = dias(cmd.ini, cmd.fim) > 35;
-    out.push(svgSecao(y, 'Produção por ' + (porSemana ? 'semana' : 'dia'), [[COR.barra, pilhas ? 'pilhas' : 'peças']]));
-    out.push(svgTempo(MARGEM, y + 34, W, 380, grupos, pilhas));
+    out.push(svgSecao(y, 'Produção por ' + (porSemana ? 'semana' : 'dia'), [[COR.barra, 'peças']]));
+    out.push(svgTempo(MARGEM, y + 34, W, 380, grupos));
     y += 34 + 380 + 64;
   }
 
   function item(a, rotulo) {
-    // Só o setor sem lançamento ganha marcação; quem lançou mostra apenas o número de peças ruins.
-    return { valor: a.n ? a.ruins : null, texto: a.n ? num(a.ruins) : '', rotulo: rotulo, sub: a.n ? '' : 'Não lançado' };
+    // Só o setor sem lançamento ganha marcação; quem lançou mostra as peças ruins e o refugo %.
+    return { valor: a.n ? a.ruins : null, texto: a.n ? num(a.ruins) : '', texto2: a.n && a.refugo !== null ? pctRefugo(a) : '',
+      rotulo: rotulo, sub: a.n ? '' : 'Não lançado' };
   }
   var itens, tituloB;
   if (um) {
@@ -886,8 +926,8 @@ function graficoRelatorio(cmd, registros) {
   }
   y += 40;
   out.push(svgLinha(MARGEM, y, LARG - MARGEM, y, COR.grade, 1));
-  out.push(svgTexto(MARGEM, y + 36, 'Apontamento Buy Off · produção em ' + (pilhas ? 'pilhas' : 'peças') +
-    (extra ? ' (lançamentos em peças à parte)' : ''), { t: 17, cor: COR.fraco }));
+  out.push(svgTexto(MARGEM, y + 36, 'Apontamento Buy Off · produção em peças' +
+    (total.estimado ? ' · ≈ estimado: 1 pilha = ' + PECAS_POR_PILHA + ' peças' : ''), { t: 17, cor: COR.fraco }));
   var H = Math.ceil(y + 64);
 
   var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + LARG + '" height="' + H + '" viewBox="0 0 ' + LARG + ' ' + H +
