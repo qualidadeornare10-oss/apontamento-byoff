@@ -206,7 +206,7 @@ t('semana escolhida e depois o setor', function () {
 t('vários setores: só eles no texto e no gráfico', function () {
   var c = setor('1 3'), s = n.responder(c, dados, HOJE);
   assert.ok(s.indexOf('📊 *Tagliabue e Polimento · Resumo de hoje*') === 0, s);
-  assert.ok(/• Tagliabue · 22 ruins · 1 lançamento\n• Polimento · _sem lançamento_\n/.test(s), s);
+  assert.ok(/• Tagliabue · 1.200 peças · 22 ruins\n• Polimento · _sem lançamento_\n/.test(s), s);
   assert.ok(!/IBOTIC|Madeirado/.test(s), s);
   var w = n.interpretar('1', HOJE, 'semana').pendente; w.setores = ['tagliabue', 'polimento'];
   var g = n.graficoRelatorio(w, dados);
@@ -248,24 +248,25 @@ t('ninguém faltando ontem', function () { assert.strictEqual(n.faltando(dados, 
 // ---- texto ------------------------------------------------------------------
 t('texto do resumo de hoje', function () {
   var s = n.responder(cmd('hoje'), dados, HOJE);
-  assert.ok(s.indexOf('📊 *Resumo de hoje*\n_ter, 17/11_\n\n*38 peças ruins* · 3 lançamentos\n') === 0, s);
-  assert.ok(s.indexOf('• Tagliabue · 22 ruins · 1 lançamento') >= 0, s);
-  assert.ok(s.indexOf('• UV 1 · 4 ruins · 1 lançamento') >= 0, s);
+  assert.ok(s.indexOf('📊 *Resumo de hoje*\n_ter, 17/11_\n\nProdução: *15 pilhas + 2.000 pç* · *38 peças ruins*\n') === 0, s);
+  assert.ok(!/lançamentos?\b(?! *_)/.test(s.replace(/sem lançamento/gi, '')), 'sem contagem de lançamentos');
+  assert.ok(s.indexOf('• Tagliabue · 1.200 peças · 22 ruins') >= 0, s);
+  assert.ok(s.indexOf('• UV 1 · 15 pilhas · 4 ruins') >= 0, s);
   assert.ok(s.indexOf('• Polimento · _sem lançamento_') >= 0, s);
   assert.ok(s.indexOf('*Principais defeitos*\nQ72 Pintura escorrida · 12\nQ81 Pintura com impureza · 10\nQ1 Peça batida · 8') >= 0, s);
   assert.ok(s.indexOf('⏳ *Ainda sem lançamento*\nNoite: Tagliabue, IBOTIC e UV 1\nDia e noite: Polimento, UV 2, Aspersul, Aspersul Primer, Lixação Colorido, Lixação Madeirado e Sputzza') >= 0, s);
 });
-t('texto sem refugo nem produção', function () {
+t('texto sem refugo', function () {
   ['hoje', 'ontem', 'semana', 'semana tagliabue', 'defeitos semana', 'mes'].forEach(function (c) {
     var s = n.responder(cmd(c), dados, HOJE);
-    assert.ok(!/refugo|%\*|pç|pilha/.test(s.replace(/\(\d+%\)/g, '')), c + '\n' + s);
+    assert.ok(!/refugo|%\*/.test(s.replace(/\(\d+%\)/g, '')), c + '\n' + s);
   });
 });
 t('texto do setor na semana tem turnos e quebra por dia', function () {
   var s = n.responder(cmd('semana tagliabue'), dados, HOJE);
   assert.ok(s.indexOf('📊 *Tagliabue · Resumo da semana*') === 0, s);
-  assert.ok(/☀️ Dia · 42 ruins · 2 lançamentos\n🌙 Noite · 9 ruins · 1 lançamento/.test(s), s);
-  assert.ok(/\*Por dia\*\nseg 16\/11 · 29 ruins · 2 lançamentos/.test(s), s);
+  assert.ok(/☀️ Dia · [\d.]+ peças · 42 ruins\n🌙 Noite · [\d.]+ peças · 9 ruins/.test(s), s);
+  assert.ok(/\*Por dia\*\nseg 16\/11 · 1\.900 peças · 29 ruins/.test(s), s);
   assert.ok(!/Ainda sem lançamento/.test(s), s);
 });
 t('setor num dia mostra o turno que falta', function () { assert.ok(/🌙 Noite · _sem lançamento_/.test(n.responder(cmd('hoje ibotic'), dados, HOJE))); });
@@ -397,12 +398,13 @@ t('gráfico sem refugo e produção em pilhas', function () {
   var h = n.graficoRelatorio(cmd('semana'), dados).html;
   assert.ok(!/efugo/.test(h), 'ainda fala de refugo');
   assert.ok(h.indexOf('>15 pilhas<') >= 0 && h.indexOf('Produção · + 9.100 pç') >= 0, 'cartão de produção');
-  assert.ok(h.indexOf('>Produção por dia<') >= 0 && h.indexOf('>pilhas<') >= 0, 'gráfico por dia em pilhas');
+  assert.ok(h.indexOf('Produção por dia') < 0, 'semana sem o gráfico de produção por dia');
+  assert.ok(n.graficoRelatorio(cmd('mes'), dados).html.indexOf('>Produção por dia<') >= 0, 'mês continua com o gráfico');
   assert.ok(h.indexOf('>Principais defeitos<') >= 0, 'título dos defeitos sem parênteses');
 });
 t('só a IBOTIC (em peças) mostra a produção em peças', function () {
   var h = n.graficoRelatorio(cmd('semana ibotic'), dados).html;
-  assert.ok(h.indexOf('>2.150 pç<') >= 0 && h.indexOf('>peças<') >= 0 && h.indexOf('pilha') < 0);
+  assert.ok(h.indexOf('>2.150 pç<') >= 0 && h.indexOf('produção em peças') >= 0 && h.indexOf('pilha') < 0);
 });
 t('números do gráfico sempre válidos', function () {
   ['semana', 'semana passada', 'mes', 'defeitos semana', 'semana ibotic', '12/11 a 17/11'].forEach(function (c) {

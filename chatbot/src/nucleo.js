@@ -370,8 +370,8 @@ function maiuscula(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
 function pecasRuins(n) { return num(n) + (n === 1 ? ' peça ruim' : ' peças ruins'); }
 function lancamentos(n) { return n + (n === 1 ? ' lançamento' : ' lançamentos'); }
-/** "22 ruins · 3 lançamentos": o que vai nas linhas de setor, turno e dia. */
-function ruinsLanc(a) { return num(a.ruins) + (a.ruins === 1 ? ' ruim' : ' ruins') + ' · ' + lancamentos(a.n); }
+/** "780 peças · 22 ruins": o que vai nas linhas de setor, turno e dia (produção na unidade lançada). */
+function prodRuins(a) { return producaoLancada(a) + ' · ' + num(a.ruins) + (a.ruins === 1 ? ' ruim' : ' ruins'); }
 
 /** "Resumo da semana", "Defeitos de ontem" (sem os setores). */
 function tituloBase(cmd) { return (cmd.tipo === 'defeitos' ? 'Defeitos' : 'Resumo') + (cmd.quando ? ' ' + cmd.quando : ''); }
@@ -426,8 +426,8 @@ function blocoFaltando(registros, cmd, hoje) {
 }
 
 /**
- * Resumo em texto: só peças ruins e lançamentos (a produção vai na foto; refugo % não entra),
- * por setor (ou, com um setor só, por turno e por dia) e os principais defeitos.
+ * Resumo em texto: produção (na unidade lançada) e peças ruins; refugo % não entra,
+ * por setor (ou, com um setor só, por turno) e os principais defeitos.
  */
 function relatorioResumo(cmd, registros, hoje) {
   var regs = filtrar(registros, cmd), total = agrega(regs), s = sel(cmd), um = unico(cmd);
@@ -436,24 +436,24 @@ function relatorioResumo(cmd, registros, hoje) {
   if (!regs.length) {
     L.push('Nenhum lançamento ' + (cmd.ini === cmd.fim ? 'neste dia.' : 'no período.'));
   } else {
-    L.push('*' + pecasRuins(total.ruins) + '* · ' + lancamentos(total.n));
+    L.push('Produção: *' + producaoLancada(total) + '* · *' + pecasRuins(total.ruins) + '*');
     if (!um) {
       L.push('', '*Setores*');
       SETORES.filter(function (st) { return !s || s.indexOf(st.id) >= 0; }).forEach(function (st) {
         var rs = regs.filter(function (r) { return r.setor === st.id; });
-        L.push('• ' + st.curto + ' · ' + (rs.length ? ruinsLanc(agrega(rs)) : '_sem lançamento_'));
+        L.push('• ' + st.curto + ' · ' + (rs.length ? prodRuins(agrega(rs)) : '_sem lançamento_'));
       });
     } else {
       L.push('', '*Turnos*');
       ['Dia', 'Noite'].forEach(function (t) {
         var at = agrega(regs.filter(function (r) { return r.turno === t; }));
-        L.push((t === 'Dia' ? '☀️ ' : '🌙 ') + t + ' · ' + (at.n ? ruinsLanc(at) : '_sem lançamento_'));
+        L.push((t === 'Dia' ? '☀️ ' : '🌙 ') + t + ' · ' + (at.n ? prodRuins(at) : '_sem lançamento_'));
       });
       if (cmd.ini !== cmd.fim) {
         L.push('', '*Por dia*');
         for (var d = cmd.ini; d <= cmd.fim; d = somaDias(d, 1)) {
           var ad = agrega(regs.filter(function (r) { return r.data === d; }));
-          if (ad.n) L.push(DIAS_SEM[diaDaSemana(d)] + ' ' + brCurto(d) + ' · ' + ruinsLanc(ad));
+          if (ad.n) L.push(DIAS_SEM[diaDaSemana(d)] + ' ' + brCurto(d) + ' · ' + prodRuins(ad));
         }
       }
     }
@@ -847,7 +847,9 @@ function graficoRelatorio(cmd, registros) {
   out.push(pr.svg);
   y += 24 + pr.altura + 76;
 
-  if (cmd.ini !== cmd.fim) { // um dia só: o gráfico por dia teria uma barra, então não vai
+  // Gráfico de produção no tempo só em períodos longos (mês etc.): no dia e na semana
+  // a "Produção por setor" já diz o que importa.
+  if (dias(cmd.ini, cmd.fim) > 7) {
     var grupos = serieTempo(regs, cmd), porSemana = dias(cmd.ini, cmd.fim) > 35;
     out.push(svgSecao(y, 'Produção por ' + (porSemana ? 'semana' : 'dia'), [[COR.barra, pilhas ? 'pilhas' : 'peças']]));
     out.push(svgTempo(MARGEM, y + 34, W, 380, grupos, pilhas));
