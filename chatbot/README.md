@@ -158,7 +158,7 @@ Depois abra <http://localhost:5678> e crie a conta de dono do n8n (fica só nest
 docker compose up -d
 ```
 
-O horário (08:30) fica no nó **Todo dia 08:30** do workflow. Às segundas vai também o relatório da semana passada. Domingo sem lançamento não gera mensagem.
+O horário (08:30) fica no nó **Todo dia 08:30** do workflow. Se o PC ou o Docker ligar atrasado, o relatório sai na primeira checagem com o n8n de pé (de 10 em 10 minutos até 11:50), uma vez só por dia. Às segundas vai também o relatório da semana passada. Domingo sem lançamento não gera mensagem.
 
 Cada relatório automático chega como **uma foto** (cartões, peças ruins por setor e principais defeitos) seguida da mensagem *"Olá, [nome]! Este é o seu relatório de ontem do Buy Off (seg, 30/11). Mande relatorio para abrir mais opções."*. O nome vem de `BUYOFF_DESTINOS_AGENDADOS` no `.env` (`5511987654321=James`). Se o dia não tiver lançamento, vai o texto do relatório no lugar da foto.
 
@@ -191,7 +191,7 @@ Cuidados que continuam:
 | Mudou alguma coisa no `.env` | `docker compose up -d` (recria só o que mudou). |
 | Novo setor ou código Q no formulário | Atualize `SETORES`, `TURNOS_ESPERADOS` e `DEFEITOS` em `chatbot/src/nucleo.js`, rode `node chatbot/build-workflow.js` e repita os comandos do Passo 4 (o import substitui o workflow pelo novo). |
 | Setor que não trabalha à noite | Em `TURNOS_ESPERADOS` (`nucleo.js`), deixe só `['Dia']` para ele não aparecer como "sem lançamento". |
-| Trocar o horário do relatório automático | No n8n, nó **Todo dia 08:30** (formato cron: `30 8 * * *` = 08:30 todo dia). Publique de novo. |
+| Trocar o horário do relatório automático | Em `build-workflow.js`, nó **Todo dia 08:30** (formato cron: `30,40,50 8 * * *` e `*/10 9-11 * * *` = 08:30 com repescagem até 11:50). Rode o build, reimporte e publique. |
 | Celular do bot trocou ou desconectou | Painel do WAHA > sessão default > ler o QR de novo. |
 | Atualizar versões do n8n/WAHA | Troque a versão em `image:` no `docker-compose.yml` e `docker compose pull` seguido de `docker compose up -d`. Teste antes num horário tranquilo. |
 | Ver o que está acontecendo | `docker compose logs -f waha` ou `docker compose logs -f n8n`, e **Executions** no n8n. |

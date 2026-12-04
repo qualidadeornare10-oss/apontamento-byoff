@@ -61,8 +61,16 @@ var interpretar = AVISO + nucleo + '\n\n' + [
   '}',
   '',
   '// Disparo agendado: relatório de ontem para cada destino (e o da semana passada às segundas).',
+  '// O gatilho roda de 10 em 10 min entre 08:30 e 11:50: se o PC/Docker ligou atrasado, o relatório',
+  '// sai na primeira vez que o n8n estiver de pé. Uma vez por dia (marcado no static data).',
+  '// cfg.forcar (teste manual pela linha de comando) ignora a marca e não a grava.',
+  'const stA = $getWorkflowStaticData("global");',
+  'if (!cfg.forcar) {',
+  '  if (stA.agendadoEm === hoje) return [];',
+  '  stA.agendadoEm = hoje;',
+  '}',
   '// Destinos: "5511987654321=James, …" (o nome vai na saudação).',
-  'const destinos = lerDestinos(cfg.destinos);',
+  'const destinos = lerDestinos(cfg.destinoTeste || cfg.destinos);',
   'const ontem = somaDias(hoje, -1);',
   'const itens = [];',
   'for (const d of destinos) {',
@@ -120,8 +128,12 @@ var nodes = [
     httpMethod: 'POST', path: 'waha-buyoff', responseMode: 'onReceived', options: {}
   }, { webhookId: 'b0f4a3c2-0001-4e6a-9a51-0000000000aa' }),
 
+  // 08:30 e, se o PC ligou atrasado, a cada 10 min até 11:50 (o Interpretar só envia uma vez por dia).
   no('b0f4a3c2-0002-4e6a-9a51-000000000002', 'Todo dia 08:30', 'n8n-nodes-base.scheduleTrigger', 1.2, [0, 220], {
-    rule: { interval: [{ field: 'cronExpression', expression: '30 8 * * *' }] }
+    rule: { interval: [
+      { field: 'cronExpression', expression: '30,40,50 8 * * *' },
+      { field: 'cronExpression', expression: '*/10 9-11 * * *' }
+    ] }
   }),
 
   no('b0f4a3c2-0003-4e6a-9a51-000000000003', 'Config', 'n8n-nodes-base.set', 3.4, [240, 100], {
