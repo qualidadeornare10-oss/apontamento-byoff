@@ -27,13 +27,13 @@ var SETORES = [
   { id: 'sputzza', nome: 'SPUTZZA', curto: 'Sputzza', apelidos: ['sputzza', 'sputza'] }
 ];
 
-// Menu principal: as áreas do bot. Só a 1 (relatórios) funciona; as outras mostram "em desenvolvimento".
-// [texto, emoji, prévia do que vai fazer]
+// Menu principal: as áreas do bot. 1, 3 e 4 funcionam; a 2 mostra "em desenvolvimento".
+// [texto, emoji, prévia do que vai fazer (null = já funciona)]
 var AREAS = [
   ['Relatório Buy Off', '📊', null],
   ['Plano de ação', '🚀', 'Toda segunda e no fechamento do mês, um plano de ação pronto para os 3 piores defeitos: causa provável, ação, responsável, prazo e como medir.'],
-  ['Agenda', '📅', 'Às 8:30, cada pessoa cadastrada recebe a própria agenda do dia aqui no WhatsApp.'],
-  ['Procedimentos', '📘', 'Pergunte um procedimento (ex.: viscosidade do primer Aspersul) e receba a resposta na hora.']
+  ['Demandas', '📋', null],
+  ['Processos', '📘', null]
 ];
 
 // Submenu "Relatório Buy Off": o que cada número pede (o mesmo comando que dá para digitar).
@@ -43,6 +43,8 @@ var MENU = [
   ['Resumo semanal', null, true],
   ['Quem ainda não lançou', 'pendentes', false]
 ];
+// Opção 4 do menu: site com os processos de uso das máquinas.
+var PROCESSOS_URL = 'https://qualidadeornare10-oss.github.io/Processos-Internos/';
 var SEMANAS_ATRAS = 52;     // até quantas semanas para trás dá para escolher
 var ETAPA_MINUTOS = 10;     // quanto tempo o bot espera a resposta de uma pergunta
 var EMOJI_NUM = ['0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
@@ -225,10 +227,23 @@ function interpretar(texto, hoje, etapa) {
     if (rs && rs.erro) return perguntarSetor(etapa.pendente, true);
     if (rs) { var c = JSON.parse(JSON.stringify(etapa.pendente)); c.setores = rs.setores; c.setor = null; return c; }
   }
+  // "Qual período?" (demandas): hoje, semana ou mês. Outro nome = troca a pessoa.
+  if (qual === 'periodo' && etapa.pendente) {
+    var per = periodoDigitado(so);
+    if (per) return Object.assign({ tipo: 'demandas', periodo: per }, etapa.pendente);
+  }
+  // "De quem?" (demandas): responde com o nome (ou "todos"). Número segue o caminho normal (0 = menu).
+  if (qual === 'pessoa' || qual === 'periodo') {
+    var nm = so.replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (nm === 'todos' || nm === 'todas' || nm === 'equipe') return { tipo: 'escolherPeriodo', pendente: { pessoa: 0 } };
+    if (nm && !/^(menu|ajuda|inicio|voltar|sair)$/.test(nm)) return { tipo: 'escolherPeriodo', pendente: { nome: nm } };
+  }
   if (so === '0') return { tipo: 'ajuda' };
-  if (/^\d{1,2}$/.test(so) && !qual) { // número no menu principal = área
+  if (/^\d{1,2}$/.test(so) && (!qual || qual === 'pessoa' || qual === 'periodo')) { // número no menu principal = área
     var ar = +so;
     if (ar === 1) return { tipo: 'relatorios' };
+    if (ar === 3) return { tipo: 'escolherPessoa' };
+    if (ar === 4) return { tipo: 'processos' };
     return AREAS[ar - 1] ? { tipo: 'emBreve', area: ar } : { tipo: 'ajuda', naoEntendi: true };
   }
   if (qual === 'qualSemana') {
@@ -273,6 +288,18 @@ function interpretar(texto, hoje, etapa) {
   if (!palavras.length && !datas.length && !setor) return { tipo: 'ajuda' };
   if (tem('comandos', 'mais', 'outros')) return { tipo: 'comandos' };
   if (tem('ajuda', 'menu', 'help', 'opcoes', 'oi', 'ola', 'bom', 'boa', 'start')) return { tipo: 'ajuda' };
+  if (tem('processo', 'processos', 'procedimento', 'procedimentos', 'maquina', 'maquinas')) return { tipo: 'processos' };
+  // "demandas", "demandas james", "agenda ruan": o nome é conferido na resposta, com a lista da planilha.
+  if (tem('demanda', 'demandas', 'agenda', 'tarefa', 'tarefas', 'atividade', 'atividades')) {
+    var ignorar = ['demanda', 'demandas', 'agenda', 'tarefa', 'tarefas', 'atividade', 'atividades', 'da', 'do', 'de', 'das', 'dos',
+      'minha', 'minhas', 'meu', 'meus', 'semana', 'hoje', 'mes', 'dia', 'esta', 'essa', 'este', 'esse', 'equipe', 'todos', 'todas',
+      'pendente', 'pendentes', 'ver', 'quero', 'por', 'favor'];
+    var perD = tem('hoje', 'dia') ? 'hoje' : (tem('semana') ? 'semana' : (tem('mes') ? 'mes' : null));
+    var nomeP = palavras.filter(function (w) { return ignorar.indexOf(w) < 0 && !/^\d+$/.test(w); }).join(' ');
+    var quem = tem('todos', 'todas', 'equipe') ? { pessoa: 0 } : (nomeP ? { nome: nomeP } : null);
+    if (!quem) return { tipo: 'escolherPessoa' };
+    return perD ? Object.assign({ tipo: 'demandas', periodo: perD }, quem) : { tipo: 'escolherPeriodo', pendente: quem };
+  }
 
   var tipo = 'resumo';
   if (tem('defeito', 'defeitos', 'codigos', 'codigo', 'top')) tipo = 'defeitos';
@@ -595,6 +622,238 @@ function textoEmBreve(area, grupo) {
     (grupo ? '_*/0* volta ao menu_' : '_*0* volta ao menu · *sair* encerra_');
 }
 
+/** Opção 4: link do site com os processos de uso das máquinas. */
+function textoProcessos(grupo) {
+  return '📘 *Processos*\nOs processos de uso das máquinas estão neste site:\n\n' + PROCESSOS_URL + '\n\n' +
+    (grupo ? '_*/0* volta ao menu_' : '_*0* volta ao menu · *sair* encerra_');
+}
+
+// ---- Demandas (planilha "Qualidade – Demandas e Auditorias") ----------------------------
+// dados = resposta do Apps Script (acao "demandas"): { pessoas: [{ nome, demandas: [{ semana, descricao,
+// categoria, prioridade, prazo: 'aaaa-mm-dd hh:mm' ou texto, status, inicio, fim }] }] }
+// Fluxo: "De quem?" (nome ou todos) → "Qual período?" (hoje, semana, mês) → agenda.
+var DEMANDAS_POR_BLOCO = 8;   // quantas linhas cada bloco mostra antes do "… e mais N"
+var PCT_STATUS = { 'concluido': 1, 'em andamento': 0.5, 'pendente': 0 };
+var PERIODOS = { hoje: 'Hoje', semana: 'Semana', mes: 'Mês' };
+var LINHA = '━━━━━━━━━━━━━━';
+
+function pessoasDe(dados) { return (dados && Array.isArray(dados.pessoas)) ? dados.pessoas : []; }
+function statusN(d) { return normaliza(d.status || 'pendente'); }
+function concluida(d) { return statusN(d) === 'concluido'; }
+function prazoDia(d) { var m = /^(\d{4}-\d{2}-\d{2})/.exec(d.prazo || ''); return m ? m[1] : null; }
+function prazoHora(d) { var m = /^\d{4}-\d{2}-\d{2} (\d{2}:\d{2})/.exec(d.prazo || ''); return m && m[1] !== '00:00' ? m[1] : null; }
+function semanaRotulo(hoje) { return 'Sem ' + semanaIso(hoje); }
+function exemploNome(ps) { return ps.length ? normaliza(ps[0].nome.split(' ')[0]) : 'james'; }
+
+/** "hoje", "semana", "mês" (ou 1, 2, 3) → chave do período; null se não for período. */
+function periodoDigitado(so) {
+  var w = normaliza(so).replace(/[^a-z0-9 ]/g, ' ').trim();
+  if (/^(1|hoje|dia|do dia|de hoje)$/.test(w)) return 'hoje';
+  if (/^(2|semana|da semana|esta semana|essa semana)$/.test(w)) return 'semana';
+  if (/^(3|mes|do mes|este mes|esse mes)$/.test(w)) return 'mes';
+  return null;
+}
+
+/** Segunda-feira da semana "Sem N" mais próxima de hoje (a semana da planilha não tem ano). */
+function segundaDaSemanaN(n, hoje) {
+  var atual = semanaIso(hoje);
+  var dif = n - atual;
+  if (dif > 26) dif -= 52; else if (dif < -26) dif += 52;
+  return somaDias(segundaDaSemana(hoje), dif * 7);
+}
+
+/** Dia de referência de uma demanda: o prazo; sem prazo, a segunda da semana dela. */
+function diaRef(d, hoje) {
+  var dia = prazoDia(d);
+  if (dia) return dia;
+  var m = /(\d{1,2})/.exec(d.semana || '');
+  return m ? segundaDaSemanaN(+m[1], hoje) : null;
+}
+
+/** As demandas do período. Hoje = prazo hoje; semana = coluna Semana (como no Resumo); mês = mês do dia de referência. */
+function doPeriodo(p, periodo, hoje) {
+  var sem = semanaRotulo(hoje), mes = hoje.slice(0, 7);
+  return p.demandas.filter(function (d) {
+    if (periodo === 'hoje') return prazoDia(d) === hoje;
+    if (periodo === 'semana') return d.semana ? d.semana === sem : diaRef(d, hoje) && semanaRotulo(diaRef(d, hoje)) === sem;
+    var r = diaRef(d, hoje);
+    return !!r && r.slice(0, 7) === mes;
+  });
+}
+
+function atrasadasDe(p, hoje) {
+  return p.demandas.filter(function (d) { var dia = prazoDia(d); return !concluida(d) && dia && dia < hoje; }).sort(porPrazo);
+}
+
+function porPrazo(a, b) { return String(a.prazo || '9').localeCompare(String(b.prazo || '9')); }
+
+function pctDe(itens) {
+  if (!itens.length) return null;
+  return itens.reduce(function (s, d) { return s + (PCT_STATUS[statusN(d)] || 0); }, 0) / itens.length;
+}
+
+/** ▰▰▰▱▱▱▱▱▱▱ */
+function barra(pct) {
+  var n = pct === null ? 0 : Math.round(pct * 10);
+  return '▰'.repeat(n) + '▱'.repeat(10 - n);
+}
+
+function progresso(itens) {
+  var pct = pctDe(itens), feitas = itens.filter(concluida).length;
+  if (!itens.length) return '_Nada marcado para este período._';
+  var andando = itens.filter(function (d) { return statusN(d) === 'em andamento'; }).length;
+  return barra(pct) + '  *' + Math.round(pct * 100) + '%*\n' + feitas + ' de ' + itens.length + (itens.length === 1 ? ' concluída' : ' concluídas') +
+    (andando ? ' · ' + andando + ' em andamento' : '');
+}
+
+function iconeStatus(d) { var s = statusN(d); return s === 'concluido' ? '✅' : (s === 'em andamento' ? '⏳' : '⬜'); }
+
+/** Texto curto da demanda: na agenda do James, só "ID · item" (a descrição longa fica na planilha). */
+function textoCurto(d) {
+  var t = d.descricao.replace(/\s*\(\d{2}:\d{2}–\d{2}:\d{2}[^)]*\)/, '').replace(/\s+·\s+Resultado:.*$/, '');
+  var curto = t.split(' – ')[0];
+  if (curto.length < 18 && t.length > curto.length) curto = t;   // "ID · item" curto demais: mostra a descrição
+  return curto.length > 70 ? curto.slice(0, 69).trim() + '…' : curto;
+}
+
+/** "⬜ 09:30 · N08 · Limpeza das escovas" (comDia: "⬜ ter 08/12 09:30 · …"). */
+function linhaDemanda(d, comDia) {
+  var dia = prazoDia(d), hora = prazoHora(d), quando = [];
+  if (comDia && dia) quando.push(DIAS_SEM[diaDaSemana(dia)] + ' ' + brCurto(dia));
+  if (hora) quando.push(hora);
+  return iconeStatus(d) + ' ' + (quando.length ? '*' + quando.join(' ') + '*  ' : '') + textoCurto(d);
+}
+
+function bloco(titulo, itens, comDia, max) {
+  if (!itens.length) return '';
+  max = max || DEMANDAS_POR_BLOCO;
+  var mostra = itens.slice(0, max).map(function (d) { return linhaDemanda(d, comDia); });
+  if (itens.length > max) mostra.push('_… e mais ' + (itens.length - max) + '_');
+  return '\n\n' + titulo + ' · ' + itens.length + '\n' + mostra.join('\n');
+}
+
+/** Pessoa pelo nome ("ruan", "luiz gustavo") ou número da lista; 'todos' para pessoa 0; null = não achou. */
+function acharPessoa(pessoas, cmd) {
+  if (cmd.pessoa === 0) return 'todos';
+  if (cmd.pessoa) return pessoas[cmd.pessoa - 1] || null;
+  var alvo = normaliza(cmd.nome || '');
+  if (!alvo) return null;
+  var achou = pessoas.filter(function (p) {
+    var n = normaliza(p.nome);
+    return n === alvo || n.split(' ').indexOf(alvo) >= 0 || n.indexOf(alvo) === 0;
+  });
+  return achou.length === 1 ? achou[0] : null;
+}
+
+function rodapePergunta(grupo) { return '_' + (grupo ? '*/menu*' : '*menu*') + ' volta ao início_'; }
+
+function textoEscolherPessoa(dados, naoEntendi, grupo) {
+  var ps = pessoasDe(dados);
+  return (naoEntendi ? 'Não encontrei essa pessoa 🤔\n\n' : '') +
+    '📋 *Demandas*\nDe quem você quer ver?\n\n' +
+    ps.map(function (p) { return '👤 ' + p.nome; }).join('\n') + '\n👥 Todos _(equipe)_\n\n' +
+    'Responda com o nome' + (grupo ? ' (ex.: */' + exemploNome(ps) + '*)' : ' (ex.: *' + exemploNome(ps) + '*)') + '\n' + rodapePergunta(grupo);
+}
+
+function textoEscolherPeriodo(cmd, dados, hoje) {
+  var grupo = cmd.grupo === true, alvo = acharPessoa(pessoasDe(dados), cmd.pendente || {});
+  if (!alvo) return textoEscolherPessoa(dados, true, grupo);
+  var seg = segundaDaSemana(hoje);
+  return '📋 *' + (alvo === 'todos' ? 'Equipe' : alvo.nome) + '*\nQual período?\n\n' +
+    '📌 *Hoje* · ' + DIAS_SEM[diaDaSemana(hoje)] + ' ' + brCurto(hoje) + '\n' +
+    '🗓️ *Semana* · ' + brCurto(seg) + ' a ' + brCurto(somaDias(seg, 4)) + '\n' +
+    '📆 *Mês* · ' + MESES[partes(hoje).m - 1] + '\n\n' +
+    'Responda com o período (ex.: *' + (grupo ? '/' : '') + 'semana*)\n' + rodapePergunta(grupo);
+}
+
+function cabecalhoPeriodo(periodo, hoje) {
+  var seg = segundaDaSemana(hoje);
+  if (periodo === 'hoje') return DIAS_SEM[diaDaSemana(hoje)] + ', ' + br(hoje);
+  if (periodo === 'semana') return semanaRotulo(hoje) + ' · ' + brCurto(seg) + ' a ' + brCurto(somaDias(seg, 4));
+  return MESES[partes(hoje).m - 1] + ' de ' + partes(hoje).y;
+}
+
+/** Agenda de uma pessoa no período. */
+function agendaPessoa(p, periodo, hoje) {
+  var itens = doPeriodo(p, periodo, hoje).sort(porPrazo);
+  var atrasadas = atrasadasDe(p, hoje).filter(function (d) { return itens.indexOf(d) < 0; });
+  var titulo = { hoje: 'Agenda de hoje', semana: 'Agenda da semana', mes: 'Agenda do mês' }[periodo];
+  var s = '📋 *' + titulo + '*\n👤 *' + p.nome + '*  ·  _' + cabecalhoPeriodo(periodo, hoje) + '_\n' + LINHA + '\n' + progresso(itens);
+  s += bloco('🔴 *Atrasadas*', atrasadas, true, 6);
+
+  if (periodo === 'hoje') {
+    s += bloco('📌 *Hoje*', itens, false, 15);
+  } else if (periodo === 'semana') {
+    var porDia = {}, semData = [];
+    itens.forEach(function (d) { var dia = prazoDia(d); if (dia) (porDia[dia] = porDia[dia] || []).push(d); else semData.push(d); });
+    Object.keys(porDia).sort().forEach(function (dia) {
+      var t = (dia === hoje ? '📍 ' : '') + '*' + maiuscula(DIAS_SEM[diaDaSemana(dia)]) + ' ' + brCurto(dia) + '*';
+      s += '\n\n' + t + '\n' + porDia[dia].map(function (d) { return linhaDemanda(d, false); }).join('\n');
+    });
+    s += bloco('📎 *Sem data*', semData, false);
+  } else {
+    // mês: uma linha por semana + o que ainda está aberto daqui para frente
+    var semanas = {};
+    itens.forEach(function (d) { var r = diaRef(d, hoje); var k = segundaDaSemana(r); (semanas[k] = semanas[k] || []).push(d); });
+    var ks = Object.keys(semanas).sort();
+    if (ks.length) {
+      s += '\n\n📊 *Por semana*\n' + ks.map(function (k) {
+        var it = semanas[k], pct = pctDe(it);
+        return (k === segundaDaSemana(hoje) ? '📍 ' : '') + '*Sem ' + semanaIso(k) + '* (' + brCurto(k) + ')  ' + barra(pct) + '  ' +
+          it.filter(concluida).length + '/' + it.length;
+      }).join('\n');
+    }
+    var abertas = itens.filter(function (d) { var dia = prazoDia(d); return !concluida(d) && (!dia || dia >= hoje); });
+    s += bloco('⏭️ *Em aberto no mês*', abertas, true);
+  }
+  return s + '\n\n_⬜ pendente · ⏳ em andamento · ✅ concluída_';
+}
+
+/** Resumo da equipe no período: uma linha por pessoa. */
+function agendaEquipe(ps, periodo, hoje) {
+  var titulo = { hoje: 'Equipe · hoje', semana: 'Equipe · semana', mes: 'Equipe · mês' }[periodo];
+  return '📋 *' + titulo + '*\n_' + cabecalhoPeriodo(periodo, hoje) + '_\n' + LINHA + '\n\n' + ps.map(function (p) {
+    var itens = doPeriodo(p, periodo, hoje), pct = pctDe(itens), atr = atrasadasDe(p, hoje).length;
+    return '👤 *' + p.nome + '*\n' +
+      (itens.length ? barra(pct) + '  ' + Math.round(pct * 100) + '% · ' + itens.filter(concluida).length + '/' + itens.length : '_nada no período_') +
+      (atr ? '  ·  🔴 ' + atr : '');
+  }).join('\n\n') + '\n\n_🔴 = atrasadas. Para ver uma pessoa, mande *demandas* e o nome._';
+}
+
+function relatorioDemandas(cmd, dados, hoje) {
+  var ps = pessoasDe(dados);
+  var alvo = acharPessoa(ps, cmd);
+  if (!alvo) return textoEscolherPessoa(dados, true, cmd.grupo === true);
+  var periodo = PERIODOS[cmd.periodo] ? cmd.periodo : 'hoje';
+  return alvo === 'todos' ? agendaEquipe(ps, periodo, hoje) : agendaPessoa(alvo, periodo, hoje);
+}
+
+/**
+ * DEMANDAS_DESTINOS: quem recebe as demandas às 08:15 (seg a sex), separado por vírgula.
+ * numero=Nome>o que recebe, com "+" entre as partes: o nome de uma pessoa da planilha ou "todos" (resumo da equipe).
+ *   5511987654321=James>James+todos, 5511912345678=Gestor>todos
+ * Sem ">", recebe o resumo da equipe. Retorna [{ chatId, nome, visoes }].
+ */
+function lerDestinosDemandas(texto) {
+  return lerDestinos(texto).map(function (d) {
+    var p = String(d.nome || '').split('>');
+    var visoes = (p[1] || '').split('+').map(function (v) { return v.trim(); }).filter(Boolean);
+    return { chatId: d.chatId, nome: p[0].trim() || null, visoes: visoes.length ? visoes : ['todos'] };
+  });
+}
+
+/** Comando de cada parte do envio das 08:15 (sempre a agenda de hoje). */
+function cmdVisao(v) {
+  return normaliza(v) === 'todos' ? { tipo: 'demandas', pessoa: 0, periodo: 'hoje' } : { tipo: 'demandas', nome: normaliza(v), periodo: 'hoje' };
+}
+
+/** Saudação do envio das 08:15 (vai antes da primeira mensagem de cada destino). */
+function saudacaoDemandas(nome, cmd) {
+  return 'Bom dia' + (nome ? ', ' + nome : '') + '! ☀️\n' +
+    (cmd.pessoa === 0 ? 'Este é o resumo das demandas da equipe.' : 'Esta é a agenda de hoje.') +
+    '\n_Mande *relatorio* e depois *3* para ver outra pessoa ou outro período._';
+}
+
 /** "Qual semana?": esta semana, a passada (com as datas) ou escolher outra. */
 function textoEscolherSemana(naoEntendi, grupo, hoje) {
   var esta = cmdSemana(0, hoje), passada = cmdSemana(1, hoje);
@@ -647,6 +906,10 @@ function responder(cmd, registros, hoje) {
   if (cmd.tipo === 'ajuda') return menu(cmd.naoEntendi, cmd.grupo === true);
   if (cmd.tipo === 'relatorios') return textoRelatorios(cmd.naoEntendi, cmd.grupo === true);
   if (cmd.tipo === 'emBreve') return textoEmBreve(cmd.area, cmd.grupo === true);
+  if (cmd.tipo === 'processos') return textoProcessos(cmd.grupo === true);
+  if (cmd.tipo === 'escolherPessoa') return textoEscolherPessoa(registros, cmd.naoEntendi, cmd.grupo === true);
+  if (cmd.tipo === 'escolherPeriodo') return textoEscolherPeriodo(cmd, registros, hoje);
+  if (cmd.tipo === 'demandas') return relatorioDemandas(cmd, registros, hoje) + rodape(cmd);
   if (cmd.tipo === 'escolherSemana') return textoEscolherSemana(cmd.naoEntendi, cmd.grupo === true, hoje);
   if (cmd.tipo === 'pedirSemana') return textoPedirSemana(cmd.erro, cmd.grupo === true, hoje);
   if (cmd.tipo === 'escolherSetor') return textoEscolherSetor(cmd.pendente, cmd.naoEntendi, cmd.grupo === true);
@@ -993,5 +1256,5 @@ if (typeof module !== 'undefined' && module.exports) {
     somaDias: somaDias, diaDaSemana: diaDaSemana, agrega: agrega, filtrar: filtrar,
     faltando: faltando, lerAutorizados: lerAutorizados, autorizado: autorizado, semanaIso: semanaIso,
     graficoRelatorio: graficoRelatorio, teto: teto, controleSessao: controleSessao, textoSair: textoSair, textoAgendado: textoAgendado, lerDestinos: lerDestinos,
-    menu: menu, textoRelatorios: textoRelatorios, textoEmBreve: textoEmBreve, SESSAO_MINUTOS: SESSAO_MINUTOS, ETAPA_MINUTOS: ETAPA_MINUTOS };
+    menu: menu, textoRelatorios: textoRelatorios, textoEmBreve: textoEmBreve, acharPessoa: acharPessoa, periodoDigitado: periodoDigitado, barra: barra, lerDestinosDemandas: lerDestinosDemandas, cmdVisao: cmdVisao, saudacaoDemandas: saudacaoDemandas, SESSAO_MINUTOS: SESSAO_MINUTOS, ETAPA_MINUTOS: ETAPA_MINUTOS };
 }

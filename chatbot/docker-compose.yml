@@ -32,6 +32,10 @@ services:
       - BUYOFF_WEBHOOK_TOKEN=${BUYOFF_WEBHOOK_TOKEN:?preencha BUYOFF_WEBHOOK_TOKEN no .env}
       - BUYOFF_AUTORIZADOS=${BUYOFF_AUTORIZADOS:-}
       - BUYOFF_DESTINOS_AGENDADOS=${BUYOFF_DESTINOS_AGENDADOS:-}
+      # Planilha de demandas da equipe (menu 3). Vazio = o menu 3 avisa que não está configurado.
+      - DEMANDAS_APPS_SCRIPT_URL=${DEMANDAS_APPS_SCRIPT_URL:-}
+      - DEMANDAS_CHAVE=${DEMANDAS_CHAVE:-}
+      - DEMANDAS_DESTINOS=${DEMANDAS_DESTINOS:-}
       - WAHA_URL=http://waha:3000
       - WAHA_API_KEY=${WAHA_API_KEY:?preencha WAHA_API_KEY no .env}
       - WAHA_SESSAO=default

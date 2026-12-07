@@ -52,12 +52,31 @@ var interpretar = AVISO + nucleo + '\n\n' + [
   '  if (ctl.acao === "sair") cmd = { tipo: "aviso", msg: textoSair() };',
   '  else if (ctl.acao === "abrir" && !ctl.resto) cmd = { tipo: "ajuda", abertura: true };',
   '  else cmd = interpretar(ctl.resto, hoje, ctl.acao === "abrir" ? "relatorios" : etapa); // "relatorio 2" = opção 2 dos relatórios',
-  '  const proxima = { relatorios: "relatorios", escolherSemana: "semana", pedirSemana: "qualSemana", escolherSetor: "setor" }[cmd.tipo];',
+  '  const proxima = { relatorios: "relatorios", escolherSemana: "semana", pedirSemana: "qualSemana", escolherSetor: "setor", escolherPessoa: "pessoa", escolherPeriodo: "periodo" }[cmd.tipo];',
   '  // Na pergunta do setor, guarda também o relatório escolhido (pendente), que sai depois da resposta.',
   '  if (proxima) etapas[m.chatId] = { qual: proxima, pendente: cmd.pendente || null, ate: agora + ETAPA_MINUTOS * 60000 };',
   '  else delete etapas[m.chatId];',
   '  cmd.grupo = grupo; // muda o rodapé e o jeito de responder ao menu (/1 em grupo)',
   '  return [{ json: { chatId: m.chatId, replyTo: m.msgId, session: sessao, agendado: false, cmd } }];',
+  '}',
+  '',
+  '// Disparo das 08:15 (seg a sex): demandas para cada destino de DEMANDAS_DESTINOS.',
+  '// Repescagem até 11:50 se o PC ligou atrasado; uma vez por dia (marca própria, separada do Buy Off).',
+  'if (cfg.demandasAgendadas) {',
+  '  const stD = $getWorkflowStaticData("global");',
+  '  if (!cfg.forcar) {',
+  '    const dsem = diaDaSemana(hoje);',
+  '    if (dsem === 0 || dsem === 6) return [];',
+  '    if (stD.demandasEm === hoje) return [];',
+  '    stD.demandasEm = hoje;',
+  '  }',
+  '  const itensD = [];',
+  '  for (const d of lerDestinosDemandas(cfg.destinoTeste || cfg.destinosDemandas)) {',
+  '    d.visoes.forEach(function (v, i) {',
+  '      itensD.push({ json: { chatId: d.chatId, nome: d.nome, session: sessao, agendado: true, demandas: true, semSaudacao: i > 0, cmd: cmdVisao(v) } });',
+  '    });',
+  '  }',
+  '  return itensD;',
   '}',
   '',
   '// Disparo agendado: relatório de ontem para cada destino (e o da semana passada às segundas).',
@@ -88,24 +107,33 @@ var montar = AVISO + nucleo + '\n\n' + [
   'const res = $input.first().json || {};',
   'const hoje = hojeISO();',
   'let regs = null, erro = null;',
+  'const TIPOS_DEMANDAS = ["escolherPessoa", "escolherPeriodo", "demandas"];',
+  'const ehDemandas = $("Interpretar").all().some(function (it) { return TIPOS_DEMANDAS.indexOf(it.json.cmd.tipo) >= 0; });',
   'if (res.ok === true && Array.isArray(res.registros)) regs = res.registros;',
-  'else if (res.erro === "chave_invalida") erro = "A chave de controle do chatbot está errada (BUYOFF_CHAVE_CONTROLE no .env).";',
+  'else if (res.ok === true && Array.isArray(res.pessoas)) regs = res;   // planilha de demandas',
+  'else if (res.erro === "chave_invalida") erro = ehDemandas ? "A chave da planilha de demandas está errada (DEMANDAS_CHAVE no .env)." : "A chave de controle do chatbot está errada (BUYOFF_CHAVE_CONTROLE no .env).";',
+  'else if (ehDemandas && !res.ok && !res.erro) erro = "A planilha de demandas não está configurada (DEMANDAS_APPS_SCRIPT_URL no .env).";',
   'else erro = "Não consegui ler a planilha agora. Tente de novo em alguns minutos.";',
   '',
   'const saida = [];',
   'for (const it of $("Interpretar").all()) {',
   '  const c = it.json;',
   '  const base = { session: c.session, chatId: c.chatId, replyTo: c.replyTo || null };',
-  '  const precisaDados = ["resumo", "defeitos", "pendentes"].indexOf(c.cmd.tipo) >= 0;',
+  '  const precisaDados = ["resumo", "defeitos", "pendentes"].concat(TIPOS_DEMANDAS).indexOf(c.cmd.tipo) >= 0;',
   '  if (precisaDados && erro) {',
   '    if (c.agendado) throw new Error("Relatório agendado não enviado: " + erro + " Resposta: " + JSON.stringify(res).slice(0, 300));',
   '    saida.push({ json: Object.assign(base, { text: "⚠️ " + erro }) });',
   '    continue;',
   '  }',
+  '  if (c.demandas) {',
+  '    const txt = responder(c.cmd, regs, hoje);',
+  '    saida.push({ json: Object.assign(base, { text: (c.semSaudacao ? "" : saudacaoDemandas(c.nome, c.cmd) + "\\n\\n") + txt, temGrafico: false }) });',
+  '    continue;',
+  '  }',
   '  if (c.pularSeVazio && !filtrar(regs, c.cmd).length) continue;',
   '  const json = Object.assign(base, { text: responder(c.cmd, regs, hoje), temGrafico: false });',
   '  // Relatório de período: vai também uma foto com gráficos (o Gotenberg desenha o HTML).',
-  '  const g = regs ? graficoRelatorio(c.cmd, regs) : null;',
+  '  const g = Array.isArray(regs) ? graficoRelatorio(c.cmd, regs) : null;',
   '  // Agendado: a foto e depois só o aviso (sem foto, o texto do relatório vai junto com o aviso).',
   '  if (c.agendado) {',
   '    const aviso = c.semSaudacao ? "📅 E este é o resumo " + c.cmd.quando + " _(" + c.cmd.rotulo + ")_." : textoAgendado(c.cmd, c.nome);',
@@ -136,6 +164,21 @@ var nodes = [
     ] }
   }),
 
+  // Demandas às 08:15 (seg a sex) e, se o PC ligou atrasado, a cada 10 min até 11:50 (uma vez por dia).
+  no('b0f4a3c2-0014-4e6a-9a51-000000000014', 'Todo dia 08:15 (demandas)', 'n8n-nodes-base.scheduleTrigger', 1.2, [0, 440], {
+    rule: { interval: [
+      { field: 'cronExpression', expression: '15,25,35,45,55 8 * * 1-5' },
+      { field: 'cronExpression', expression: '*/10 9-11 * * 1-5' }
+    ] }
+  }),
+
+  no('b0f4a3c2-0015-4e6a-9a51-000000000015', 'Marca: demandas', 'n8n-nodes-base.set', 3.4, [120, 440], {
+    mode: 'manual',
+    includeOtherFields: true,
+    assignments: { assignments: [{ id: 'd1', name: 'demandasAgendadas', type: 'boolean', value: true }] },
+    options: {}
+  }),
+
   no('b0f4a3c2-0003-4e6a-9a51-000000000003', 'Config', 'n8n-nodes-base.set', 3.4, [240, 100], {
     mode: 'manual',
     includeOtherFields: true,
@@ -144,7 +187,8 @@ var nodes = [
         value: "={{ !!$env.BUYOFF_WEBHOOK_TOKEN && (($json.headers || {})['x-buyoff-token'] === $env.BUYOFF_WEBHOOK_TOKEN) }}" },
       { id: 'c2', name: 'autorizados', type: 'string', value: "={{ $env.BUYOFF_AUTORIZADOS || '' }}" },
       { id: 'c3', name: 'destinos', type: 'string', value: "={{ $env.BUYOFF_DESTINOS_AGENDADOS || '' }}" },
-      { id: 'c4', name: 'sessao', type: 'string', value: "={{ $env.WAHA_SESSAO || 'default' }}" }
+      { id: 'c4', name: 'sessao', type: 'string', value: "={{ $env.WAHA_SESSAO || 'default' }}" },
+      { id: 'c5', name: 'destinosDemandas', type: 'string', value: "={{ $env.DEMANDAS_DESTINOS || '' }}" }
     ] },
     options: {}
   }),
@@ -152,6 +196,27 @@ var nodes = [
   no('b0f4a3c2-0004-4e6a-9a51-000000000004', 'Interpretar', 'n8n-nodes-base.code', 2, [480, 100], {
     jsCode: interpretar
   }),
+
+  // Demandas (menu 3) leem a planilha de demandas; o resto lê os lançamentos do Buy Off.
+  no('b0f4a3c2-0012-4e6a-9a51-000000000012', 'Qual planilha?', 'n8n-nodes-base.if', 2.2, [600, 100], {
+    conditions: {
+      options: { caseSensitive: true, leftValue: '', typeValidation: 'loose', version: 2 },
+      conditions: [{ id: 'q1', leftValue: "={{ ['escolherPessoa', 'escolherPeriodo', 'demandas'].includes($json.cmd.tipo) }}", rightValue: '',
+        operator: { type: 'boolean', operation: 'true', singleValue: true } }],
+      combinator: 'and'
+    },
+    options: {}
+  }),
+
+  no('b0f4a3c2-0013-4e6a-9a51-000000000013', 'Buscar demandas (planilha)', 'n8n-nodes-base.httpRequest', 4.2, [840, -60], {
+    method: 'POST',
+    url: "={{ $env.DEMANDAS_APPS_SCRIPT_URL || 'http://127.0.0.1:9/sem-url' }}",
+    sendBody: true,
+    contentType: 'raw',
+    rawContentType: 'text/plain',
+    body: "={{ JSON.stringify({ acao: 'demandas', chave: $env.DEMANDAS_CHAVE || '' }) }}",
+    options: { timeout: 60000, response: { response: { responseFormat: 'json' } } }
+  }, { executeOnce: true, retryOnFail: true, maxTries: 3, waitBetweenTries: 3000, onError: 'continueRegularOutput' }),
 
   no('b0f4a3c2-0005-4e6a-9a51-000000000005', 'Buscar lançamentos (planilha)', 'n8n-nodes-base.httpRequest', 4.2, [720, 100], {
     method: 'POST',
@@ -235,8 +300,12 @@ function liga(de, para) { return [{ node: para, type: 'main', index: 0 }]; }
 var connections = {
   'WAHA: mensagem recebida': { main: [liga(0, 'Config')] },
   'Todo dia 08:30': { main: [liga(0, 'Config')] },
+  'Todo dia 08:15 (demandas)': { main: [liga(0, 'Marca: demandas')] },
+  'Marca: demandas': { main: [liga(0, 'Config')] },
   'Config': { main: [liga(0, 'Interpretar')] },
-  'Interpretar': { main: [liga(0, 'Buscar lançamentos (planilha)')] },
+  'Interpretar': { main: [liga(0, 'Qual planilha?')] },
+  'Qual planilha?': { main: [liga(0, 'Buscar demandas (planilha)'), liga(0, 'Buscar lançamentos (planilha)')] },
+  'Buscar demandas (planilha)': { main: [liga(0, 'Montar resposta')] },
   'Buscar lançamentos (planilha)': { main: [liga(0, 'Montar resposta')] },
   'Montar resposta': { main: [liga(0, 'Tem gráfico?')] },
   'Tem gráfico?': { main: [liga(0, 'Desenhar gráfico (Gotenberg)'), liga(0, 'Enviar no WhatsApp (WAHA)')] },

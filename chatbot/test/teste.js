@@ -56,17 +56,26 @@ t('rótulos curtos', function () {
 // ---- menu principal ------------------------------------------------------------
 t('menu principal com as 4 áreas', function () {
   assert.strictEqual(n.menu(false, false), 'O que você deseja?\n\n' +
-    '1️⃣ Relatório Buy Off\n2️⃣ Plano de ação\n3️⃣ Agenda\n4️⃣ Procedimentos\n\n' +
+    '1️⃣ Relatório Buy Off\n2️⃣ Plano de ação\n3️⃣ Demandas\n4️⃣ Processos\n\n' +
     'Responda só com o número\n\n' +
     '💬 Se quiser ir direto ao ponto, pode mandar sua mensagem também (ex.: *semana uv 1*)\n\n' +
     '_Digite *sair* para encerrar_');
 });
-t('1 abre os relatórios; 2, 3 e 4 estão em desenvolvimento', function () {
+t('1 relatórios, 3 demandas, 4 processos; 2 em desenvolvimento', function () {
   assert.deepStrictEqual(cmd('1'), { tipo: 'relatorios' });
   assert.deepStrictEqual(cmd('/1'), { tipo: 'relatorios' });
   assert.deepStrictEqual(cmd('2️⃣'), { tipo: 'emBreve', area: 2 });
-  assert.deepStrictEqual(cmd('3'), { tipo: 'emBreve', area: 3 });
-  assert.deepStrictEqual(cmd('4.'), { tipo: 'emBreve', area: 4 });
+  assert.deepStrictEqual(cmd('3'), { tipo: 'escolherPessoa' });
+  assert.deepStrictEqual(cmd('4.'), { tipo: 'processos' });
+  assert.deepStrictEqual(cmd('processos'), { tipo: 'processos' });
+  assert.deepStrictEqual(cmd('/procedimento'), { tipo: 'processos' });
+});
+t('processos manda o link do site', function () {
+  var s = n.responder({ tipo: 'processos', grupo: false }, dados, HOJE);
+  assert.ok(/^📘 \*Processos\*\n/.test(s), s);
+  assert.ok(s.indexOf('https://qualidadeornare10-oss.github.io/Processos-Internos/') >= 0, s);
+  assert.ok(/_\*0\* volta ao menu · \*sair\* encerra_$/.test(s), s);
+  assert.ok(/\*\/0\* volta ao menu_$/.test(n.responder({ tipo: 'processos', grupo: true }, dados, HOJE)));
 });
 t('0 é o menu e número fora do menu não é entendido', function () {
   assert.deepStrictEqual(cmd('0'), { tipo: 'ajuda' });
@@ -76,7 +85,7 @@ t('tela em desenvolvimento', function () {
   var s = n.responder({ tipo: 'emBreve', area: 2, grupo: false }, dados, HOJE);
   assert.ok(/^🚀 \*Plano de ação\*\n🚧 Em desenvolvimento/.test(s), s);
   assert.ok(/_\*0\* volta ao menu · \*sair\* encerra_$/.test(s), s);
-  assert.ok(/\*\/0\* volta ao menu_$/.test(n.responder({ tipo: 'emBreve', area: 4, grupo: true }, dados, HOJE)));
+  assert.ok(/\*\/0\* volta ao menu_$/.test(n.responder({ tipo: 'emBreve', area: 2, grupo: true }, dados, HOJE)));
 });
 
 // ---- submenu "Relatório Buy Off" -------------------------------------------------
@@ -472,6 +481,104 @@ t('workflows/buyoff-chatbot.json atualizado (rode node chatbot/build-workflow.js
   var codigos = wf.nodes.filter(function (x) { return x.type === 'n8n-nodes-base.code'; });
   assert.strictEqual(codigos.length, 2);
   codigos.forEach(function (x) { assert.ok(x.parameters.jsCode.indexOf(corpo) >= 0, 'nó ' + x.name + ' desatualizado'); });
+});
+t('código dos nós do workflow compila', function () {
+  var fs = require('fs'), path = require('path'), vm = require('vm');
+  var wf = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'workflows', 'buyoff-chatbot.json'), 'utf8'));
+  wf.nodes.filter(function (x) { return x.type === 'n8n-nodes-base.code'; }).forEach(function (x) {
+    // o n8n roda o código dentro de uma função (por isso o "return" solto é válido)
+    try { new vm.Script('(async function () {\n' + x.parameters.jsCode + '\n})'); } catch (e) { throw new Error('nó ' + x.name + ': ' + e.message); }
+  });
+});
+
+// ---- demandas (menu 3) -----------------------------------------------------------
+var DEM_HOJE = '2026-12-07'; // segunda, Sem 50
+var DEM = { ok: true, pessoas: [
+  { nome: 'James', demandas: [
+    { semana: 'Sem 49', descricao: 'P10 · Movimentação de peças', prazo: '2026-12-04 14:55', status: 'Pendente' },
+    { semana: 'Sem 49', descricao: 'N05 · Teste de grade', prazo: '2026-11-30 09:30', status: 'Concluído' },
+    { semana: 'Sem 50', descricao: 'N08 · Limpeza das escovas', prazo: '2026-12-07 09:30', status: 'Pendente' },
+    { semana: 'Sem 50', descricao: 'N09 · Limpeza das esteiras', prazo: '2026-12-07 10:10', status: 'Em andamento' },
+    { semana: 'Sem 50', descricao: 'N02 · Preparação Tagliabue', prazo: '2026-12-08 09:30', status: 'Pendente' },
+    { semana: 'Sem 50', descricao: 'P5 · Ibotic', prazo: '2026-12-07 04:30', status: 'Concluído' }
+  ] },
+  { nome: 'Luiz Gustavo', demandas: [{ semana: 'Sem 50', descricao: 'Inspeção de vidros', prazo: '2026-12-09 00:00', status: 'Pendente' }] },
+  { nome: 'Ruan Gonçalves', demandas: [{ semana: 'Sem 50', descricao: 'Buy Off', prazo: 'Indeterminado', status: 'Em andamento' }] }
+] };
+function dem(c) { c.grupo = false; return n.responder(c, DEM, DEM_HOJE); }
+t('demandas: comandos digitados', function () {
+  assert.deepStrictEqual(cmd('demandas'), { tipo: 'escolherPessoa' });
+  assert.deepStrictEqual(cmd('Demandas James'), { tipo: 'escolherPeriodo', pendente: { nome: 'james' } });
+  assert.deepStrictEqual(cmd('agenda do ruan'), { tipo: 'escolherPeriodo', pendente: { nome: 'ruan' } });
+  assert.deepStrictEqual(cmd('demandas da equipe'), { tipo: 'escolherPeriodo', pendente: { pessoa: 0 } });
+  assert.deepStrictEqual(cmd('demandas james semana'), { tipo: 'demandas', periodo: 'semana', nome: 'james' });
+  assert.deepStrictEqual(cmd('agenda de hoje do luiz'), { tipo: 'demandas', periodo: 'hoje', nome: 'luiz' });
+  assert.deepStrictEqual(cmd('demandas da equipe no mês'), { tipo: 'demandas', periodo: 'mes', pessoa: 0 });
+});
+t('demandas: "De quem?" e depois "Qual período?"', function () {
+  assert.deepStrictEqual(n.interpretar('todos', HOJE, 'pessoa'), { tipo: 'escolherPeriodo', pendente: { pessoa: 0 } });
+  assert.deepStrictEqual(n.interpretar('0', HOJE, 'pessoa'), { tipo: 'ajuda' });          // número não escolhe pessoa
+  assert.deepStrictEqual(n.interpretar('1', HOJE, 'pessoa'), { tipo: 'relatorios' });
+  assert.deepStrictEqual(n.interpretar('Luiz', HOJE, 'pessoa'), { tipo: 'escolherPeriodo', pendente: { nome: 'luiz' } });
+  assert.deepStrictEqual(n.interpretar('menu', HOJE, 'pessoa'), { tipo: 'ajuda' });
+  var et = { qual: 'periodo', pendente: { nome: 'luiz' } };
+  assert.deepStrictEqual(n.interpretar('Semana', HOJE, et), { tipo: 'demandas', periodo: 'semana', nome: 'luiz' });
+  assert.deepStrictEqual(n.interpretar('hoje', HOJE, et), { tipo: 'demandas', periodo: 'hoje', nome: 'luiz' });
+  assert.deepStrictEqual(n.interpretar('Mês', HOJE, et), { tipo: 'demandas', periodo: 'mes', nome: 'luiz' });
+  assert.deepStrictEqual(n.interpretar('james', HOJE, et), { tipo: 'escolherPeriodo', pendente: { nome: 'james' } });
+  assert.deepStrictEqual(n.interpretar('0', HOJE, et), { tipo: 'ajuda' });
+});
+t('demandas: achar pessoa por número ou nome', function () {
+  var ps = DEM.pessoas;
+  assert.strictEqual(n.acharPessoa(ps, { pessoa: 3 }).nome, 'Ruan Gonçalves');
+  assert.strictEqual(n.acharPessoa(ps, { nome: 'goncalves' }).nome, 'Ruan Gonçalves');
+  assert.strictEqual(n.acharPessoa(ps, { nome: 'luiz gustavo' }).nome, 'Luiz Gustavo');
+  assert.strictEqual(n.acharPessoa(ps, { pessoa: 9 }), null);
+  assert.strictEqual(n.acharPessoa(ps, { nome: 'fulano' }), null);
+});
+t('demandas: lista de pessoas e de períodos', function () {
+  var s = dem({ tipo: 'escolherPessoa' });
+  assert.ok(/^📋 \*Demandas\*\nDe quem você quer ver\?\n\n👤 James\n👤 Luiz Gustavo\n👤 Ruan Gonçalves\n👥 Todos _\(equipe\)_\n\nResponda com o nome \(ex\.: \*james\*\)/.test(s), s);
+  assert.ok(!/[0-9]️⃣/.test(s), 'sem números na lista');
+  var p = dem({ tipo: 'escolherPeriodo', pendente: { pessoa: 1 } });
+  assert.ok(/^📋 \*James\*\nQual período\?\n\n📌 \*Hoje\* · seg 07\/12\n🗓️ \*Semana\* · 07\/12 a 11\/12\n📆 \*Mês\* · Dezembro/.test(p), p);
+  assert.ok(/^Não encontrei essa pessoa/.test(dem({ tipo: 'escolherPeriodo', pendente: { nome: 'fulano' } })));
+});
+t('agenda de hoje', function () {
+  var s = dem({ tipo: 'demandas', pessoa: 1, periodo: 'hoje' });
+  assert.ok(/^📋 \*Agenda de hoje\*\n👤 \*James\*  ·  _seg, 07\/12\/2026_\n━+\n▰▰▰▰▰▱▱▱▱▱  \*50%\*\n1 de 3 concluídas · 1 em andamento/.test(s), s);
+  assert.ok(/🔴 \*Atrasadas\* · 1\n⬜ \*sex 04\/12 14:55\*  P10/.test(s), s);
+  assert.ok(/📌 \*Hoje\* · 3\n✅ \*04:30\*  P5 · Ibotic\n⬜ \*09:30\*  N08 · Limpeza das escovas\n⏳ \*10:10\*  N09/.test(s), s);
+  assert.ok(s.indexOf('Tagliabue') < 0 && s.indexOf('Teste de grade') < 0, 'só hoje');
+  assert.ok(/_\*0\* menu · \*sair\* encerra_$/.test(s), s);
+});
+t('agenda da semana e do mês', function () {
+  var s = dem({ tipo: 'demandas', pessoa: 1, periodo: 'semana' });
+  assert.ok(/^📋 \*Agenda da semana\*\n👤 \*James\*  ·  _Sem 50 · 07\/12 a 11\/12_/.test(s), s);
+  assert.ok(/📍 \*Seg 07\/12\*\n✅[^\n]*\n⬜[^\n]*\n⏳[^\n]*\n\n\*Ter 08\/12\*\n⬜ \*09:30\*  N02/.test(s), s);
+  var m = dem({ tipo: 'demandas', pessoa: 1, periodo: 'mes' });
+  assert.ok(/^📋 \*Agenda do mês\*\n👤 \*James\*  ·  _Dezembro de 2026_/.test(m), m);
+  assert.ok(/📊 \*Por semana\*\n\*Sem 49\* \(30\/11\)  ▱+  0\/1\n📍 \*Sem 50\* \(07\/12\)  ▰▰▰▰▱+  1\/4/.test(m), m);
+  assert.ok(/⏭️ \*Em aberto no mês\* · 3/.test(m), m);
+});
+t('demandas sem prazo e pessoa não encontrada', function () {
+  assert.ok(/📎 \*Sem data\* · 1\n⏳ Buy Off/.test(dem({ tipo: 'demandas', nome: 'ruan', periodo: 'semana' })));
+  assert.ok(/^Não encontrei essa pessoa/.test(dem({ tipo: 'demandas', nome: 'fulano', periodo: 'hoje' })));
+});
+t('destinos das demandas (08:15)', function () {
+  assert.deepStrictEqual(n.lerDestinosDemandas('5511912345678=Lorde dono de tudo>todos, +55 11 98765-4321=James>James+todos, 5511900000000'), [
+    { chatId: '5511912345678@c.us', nome: 'Lorde dono de tudo', visoes: ['todos'] },
+    { chatId: '5511987654321@c.us', nome: 'James', visoes: ['James', 'todos'] },
+    { chatId: '5511900000000@c.us', nome: null, visoes: ['todos'] }]);
+  assert.deepStrictEqual(n.cmdVisao('James'), { tipo: 'demandas', nome: 'james', periodo: 'hoje' });
+  assert.deepStrictEqual(n.cmdVisao('Todos'), { tipo: 'demandas', pessoa: 0, periodo: 'hoje' });
+  assert.ok(/^Bom dia, James! ☀️\nEsta é a agenda de hoje\./.test(n.saudacaoDemandas('James', { tipo: 'demandas', nome: 'james' })));
+  assert.ok(/resumo das demandas da equipe/.test(n.saudacaoDemandas('X', { tipo: 'demandas', pessoa: 0 })));
+});
+t('demandas da equipe', function () {
+  var s = dem({ tipo: 'demandas', pessoa: 0, periodo: 'semana' });
+  assert.ok(/👤 \*James\*\n▰▰▰▰▱+  38% · 1\/4  ·  🔴 1/.test(s), s);
+  assert.ok(/👤 \*Luiz Gustavo\*\n▱+  0% · 0\/1/.test(s), s);
 });
 
 console.log((falhas ? '✗ ' : '✓ ') + ok + ' ok, ' + falhas + ' falha(s)');
