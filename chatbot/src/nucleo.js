@@ -387,25 +387,13 @@ function lancamentos(n) { return n + (n === 1 ? ' lançamento' : ' lançamentos'
 function aprox(a) { return a.estimado ? '≈' : ''; }
 /** Refugo com uma casa: "1,8%" ou "≈1,0%"; "-" sem produção. */
 function pctRefugo(a) { return a.refugo === null ? '-' : aprox(a) + (a.refugo * 100).toFixed(1).replace('.', ',') + '%'; }
-/** Produção em peças: "780 peças", "≈3.875 peças". */
-function producaoPecas(a) { return aprox(a) + num(a.pecasEst) + (a.pecasEst === 1 ? ' peça' : ' peças'); }
 /**
- * Produção como foi lançada: "15 pilhas", "2.150 peças" ou "15 pilhas + 580 pç".
+ * Texto do WhatsApp: limpo, só peças e peças ruins (pilhas já convertidas em peças, sem "≈" nem %).
+ * Os detalhes (pilhas, estimativa, refugo %) ficam no relatório por imagem.
  */
-function producaoLancada(a) {
-  var p = a.pilhas ? num(a.pilhas) + (a.pilhas === 1 ? ' pilha' : ' pilhas') : '';
-  if (a.pecas && p) return p + ' + ' + num(a.pecas) + ' pç';
-  if (a.pecas) return num(a.pecas) + (a.pecas === 1 ? ' peça' : ' peças');
-  return p || '0';
-}
-/** Peças primeiro e, se lançou pilha, as pilhas entre parênteses: "≈1.875 peças (15 pilhas)"; só peças: "2.150 peças". */
-function producaoComEstimada(a) { return producaoPecas(a) + (a.pilhas ? ' (' + producaoLancada(a) + ')' : ''); }
-/** "780 peças · 22 ruins (2,8%)", "≈1.875 peças (15 pilhas) · 4 ruins (≈0,2%)": linhas de setor, turno e dia. */
-function prodRuins(a) {
-  return producaoComEstimada(a) + ' · ' + num(a.ruins) + (a.ruins === 1 ? ' ruim' : ' ruins') + (a.refugo !== null ? ' (' + pctRefugo(a) + ')' : '');
-}
-/** Nota no fim do texto quando alguma produção foi estimada a partir de pilhas. */
-function notaEstimativa(a) { return a.estimado ? ['', '_≈ estimado: 1 pilha = ' + PECAS_POR_PILHA + ' peças_'] : []; }
+function producaoPecas(a) { return num(a.pecasEst) + (a.pecasEst === 1 ? ' peça' : ' peças'); }
+/** "780 peças · 22 ruins": linhas de setor, turno e dia. */
+function prodRuins(a) { return producaoPecas(a) + ' · ' + num(a.ruins) + (a.ruins === 1 ? ' ruim' : ' ruins'); }
 
 /** "Resumo da semana", "Defeitos de ontem" (sem os setores). */
 function tituloBase(cmd) { return (cmd.tipo === 'defeitos' ? 'Defeitos' : 'Resumo') + (cmd.quando ? ' ' + cmd.quando : ''); }
@@ -460,8 +448,8 @@ function blocoFaltando(registros, cmd, hoje) {
 }
 
 /**
- * Resumo em texto: produção em peças (pilhas viram peças estimadas, com "≈"), peças ruins e refugo %,
- * por setor (ou, com um setor só, por turno) e os principais defeitos.
+ * Resumo em texto, enxuto: produção em peças (pilhas já convertidas) e peças ruins,
+ * por setor (ou, com um setor só, por turno) e os principais defeitos. Pilhas e refugo % só na imagem.
  */
 function relatorioResumo(cmd, registros, hoje) {
   var regs = filtrar(registros, cmd), total = agrega(regs), s = sel(cmd), um = unico(cmd);
@@ -470,8 +458,7 @@ function relatorioResumo(cmd, registros, hoje) {
   if (!regs.length) {
     L.push('Nenhum lançamento ' + (cmd.ini === cmd.fim ? 'neste dia.' : 'no período.'));
   } else {
-    L.push('Produção: *' + producaoPecas(total) + '*' + (total.pilhas ? ' (' + producaoLancada(total) + ')' : ''));
-    L.push('Refugadas: *' + pecasRuins(total.ruins) + '* · *' + pctRefugo(total) + '*');
+    L.push('Produção: *' + producaoPecas(total) + '* · *' + pecasRuins(total.ruins) + '*');
     if (!um) {
       L.push('', '*Setores*');
       SETORES.filter(function (st) { return !s || s.indexOf(st.id) >= 0; }).forEach(function (st) {
@@ -492,7 +479,7 @@ function relatorioResumo(cmd, registros, hoje) {
         }
       }
     }
-    L = L.concat(blocoDefeitos(total.defeitos, um ? 5 : 3)).concat(notaEstimativa(total));
+    L = L.concat(blocoDefeitos(total.defeitos, um ? 5 : 3));
   }
 
   if (!um) L = L.concat(blocoFaltando(registros, cmd, hoje)); // com um setor só, os turnos já mostram
@@ -507,7 +494,7 @@ function relatorioDefeitos(cmd, registros) {
     L.push(regs.length ? 'Nenhum defeito lançado. 👏' : 'Nenhum lançamento ' + (cmd.ini === cmd.fim ? 'neste dia.' : 'no período.'));
     return L.join('\n');
   }
-  L.push('*' + pecasRuins(a.ruins) + '*' + (a.refugo !== null ? ' · refugo *' + pctRefugo(a) + '*' : '') + ' · ' + lancamentos(a.n), '');
+  L.push('*' + pecasRuins(a.ruins) + '* · ' + lancamentos(a.n), '');
   top.forEach(function (d, i) {
     L.push((i + 1) + '. ' + descDefeito(d[0]) + ' · *' + num(d[1]) + '*' + (a.ruins ? ' (' + Math.round(100 * d[1] / a.ruins) + '%)' : ''));
   });
@@ -516,10 +503,10 @@ function relatorioDefeitos(cmd, registros) {
     SETORES.filter(function (st) { return !s || s.indexOf(st.id) >= 0; }).forEach(function (st) {
       var as = agrega(regs.filter(function (r) { return r.setor === st.id; }));
       var t1 = topDefeitos(as.defeitos, 1)[0];
-      if (as.ruins) L.push('• ' + st.curto + ' · ' + num(as.ruins) + ' ruins' + (as.refugo !== null ? ' (' + pctRefugo(as) + ')' : '') + (t1 ? ' · mais comum ' + t1[0] : ''));
+      if (as.ruins) L.push('• ' + st.curto + ' · ' + num(as.ruins) + ' ruins' + (t1 ? ' · mais comum ' + t1[0] : ''));
     });
   }
-  return L.concat(notaEstimativa(a)).join('\n');
+  return L.join('\n');
 }
 
 function relatorioPendentes(cmd, registros, hoje) {

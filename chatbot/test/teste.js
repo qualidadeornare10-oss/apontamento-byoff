@@ -206,7 +206,7 @@ t('semana escolhida e depois o setor', function () {
 t('vários setores: só eles no texto e no gráfico', function () {
   var c = setor('1 3'), s = n.responder(c, dados, HOJE);
   assert.ok(s.indexOf('📊 *Tagliabue e Polimento · Resumo de hoje*') === 0, s);
-  assert.ok(/• Tagliabue · 1\.200 peças · 22 ruins \(1,8%\)\n• Polimento · _sem lançamento_\n/.test(s), s);
+  assert.ok(/• Tagliabue · 1\.200 peças · 22 ruins\n• Polimento · _sem lançamento_\n/.test(s), s);
   assert.ok(!/IBOTIC|Madeirado/.test(s), s);
   var w = n.interpretar('1', HOJE, 'semana').pendente; w.setores = ['tagliabue', 'polimento'];
   var g = n.graficoRelatorio(w, dados);
@@ -258,31 +258,26 @@ t('ninguém faltando ontem', function () { assert.strictEqual(n.faltando(dados, 
 // ---- texto ------------------------------------------------------------------
 t('texto do resumo de hoje', function () {
   var s = n.responder(cmd('hoje'), dados, HOJE);
-  assert.ok(s.indexOf('📊 *Resumo de hoje*\n_ter, 17/11_\n\nProdução: *≈3.875 peças* (15 pilhas + 2.000 pç)\nRefugadas: *38 peças ruins* · *≈1,0%*\n') === 0, s);
+  assert.ok(s.indexOf('📊 *Resumo de hoje*\n_ter, 17/11_\n\nProdução: *3.875 peças* · *38 peças ruins*\n') === 0, s);
   assert.ok(!/lançamentos?\b(?! *_)/.test(s.replace(/sem lançamento/gi, '')), 'sem contagem de lançamentos');
-  assert.ok(s.indexOf('• Tagliabue · 1.200 peças · 22 ruins (1,8%)') >= 0, s);
-  assert.ok(s.indexOf('• UV 1 · ≈1.875 peças (15 pilhas) · 4 ruins (≈0,2%)') >= 0, s);
-  assert.ok(s.indexOf('_≈ estimado: 1 pilha = 125 peças_') >= 0, 'nota da estimativa');
+  assert.ok(s.indexOf('• Tagliabue · 1.200 peças · 22 ruins\n') >= 0, s);
+  assert.ok(s.indexOf('• UV 1 · 1.875 peças · 4 ruins\n') >= 0, s);
   assert.ok(s.indexOf('• Polimento · _sem lançamento_') >= 0, s);
   assert.ok(s.indexOf('*Principais defeitos*\nQ72 Pintura escorrida · 12\nQ81 Pintura com impureza · 10\nQ1 Peça batida · 8') >= 0, s);
   assert.ok(s.indexOf('⏳ *Ainda sem lançamento*\nNoite: Tagliabue, IBOTIC e UV 1\nDia e noite: Polimento, UV 2, Aspersul, Aspersul Primer, Lixação Colorido, Lixação Madeirado e Sputzza') >= 0, s);
 });
-t('texto com refugo % e pilhas entre parênteses depois das peças', function () {
-  ['hoje', 'ontem', 'semana', 'semana tagliabue', 'mes'].forEach(function (c) {
+t('texto enxuto: só peças e peças ruins (sem pilha, ≈ nem %)', function () {
+  ['hoje', 'ontem', 'semana', 'semana tagliabue', 'mes', 'defeitos semana', 'defeitos ontem'].forEach(function (c) {
     var s = n.responder(cmd(c), dados, HOJE);
-    assert.ok(/Refugadas: \*[\d.]+ peças? ruins?\* · \*≈?\d+,\d%\*/.test(s), c + '\n' + s);
+    assert.ok(!/pilha|≈|estimad|refugo|Refugadas|\d,\d%/i.test(s), c + '\n' + s);
     assert.ok(!/NaN|undefined/.test(s), c + '\n' + s);
-    assert.ok(!/\d pilhas? · /.test(s), 'pilha sempre entre parênteses, depois das peças\n' + s);
   });
-  // sem pilha no pedido: nada de "≈" nem nota
-  var t = n.responder(cmd('hoje ibotic'), dados, HOJE);
-  assert.ok(t.indexOf('≈') < 0 && t.indexOf('estimado') < 0, t);
 });
 t('texto do setor na semana tem turnos e quebra por dia', function () {
   var s = n.responder(cmd('semana tagliabue'), dados, HOJE);
   assert.ok(s.indexOf('📊 *Tagliabue · Resumo da semana*') === 0, s);
-  assert.ok(/☀️ Dia · [\d.]+ peças · 42 ruins \(1,9%\)\n🌙 Noite · [\d.]+ peças · 9 ruins \(1,0%\)/.test(s), s);
-  assert.ok(/\*Por dia\*\nseg 16\/11 · 1\.900 peças · 29 ruins \(1,5%\)/.test(s), s);
+  assert.ok(/☀️ Dia · [\d.]+ peças · 42 ruins\n🌙 Noite · [\d.]+ peças · 9 ruins\n/.test(s), s);
+  assert.ok(/\*Por dia\*\nseg 16\/11 · 1\.900 peças · 29 ruins\n/.test(s), s);
   assert.ok(!/Ainda sem lançamento/.test(s), s);
 });
 t('setor num dia mostra o turno que falta', function () { assert.ok(/🌙 Noite · _sem lançamento_/.test(n.responder(cmd('hoje ibotic'), dados, HOJE))); });
@@ -290,8 +285,8 @@ t('texto de defeitos', function () {
   var s = n.responder(cmd('defeitos ontem'), dados, HOJE);
   assert.ok(s.indexOf('🔎 *Defeitos de ontem*') === 0, s);
   assert.ok(s.indexOf('1. Q72 Pintura escorrida · *20*') >= 0, s);
-  assert.ok(s.indexOf('*51 peças ruins* · refugo *0,7%* · 20 lançamentos') >= 0, s);
-  assert.ok(/• Tagliabue · 29 ruins \(1,5%\) · mais comum Q72/.test(s), s);
+  assert.ok(s.indexOf('*51 peças ruins* · 20 lançamentos') >= 0, s);
+  assert.ok(/• Tagliabue · 29 ruins · mais comum Q72/.test(s), s);
 });
 t('sem lançamentos', function () { assert.ok(/Nenhum lançamento/.test(n.responder(cmd('01/11'), dados, HOJE))); });
 t('pendentes ontem ok', function () { assert.ok(/Todos os setores/.test(n.responder(cmd('pendentes ontem'), dados, HOJE))); });
