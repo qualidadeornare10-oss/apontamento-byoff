@@ -216,6 +216,11 @@ function doPost(e) {
       case 'lancar':
         if (!chaveOk_(req.chave, 'CHAVE_LANCAMENTO')) return resp_({ ok: false, erro: 'chave_invalida' });
         return lancar_(req.dados);
+      case 'ranking': // pontuação para o operador ver depois de lançar (Pontos.gs)
+        if (!chaveOk_(req.chave, 'CHAVE_LANCAMENTO')) return resp_({ ok: false, erro: 'chave_invalida' });
+        var rk = rankingPublico_(texto_(req.operador, LIMITES.operador));
+        rk.ok = true;
+        return resp_(rk);
       case 'listar':
         if (!chaveOk_(req.chave, 'CHAVE_CONTROLE')) return resp_({ ok: false, erro: 'chave_invalida' });
         return listar_();
@@ -257,6 +262,7 @@ function lancar_(dados) {
     aba.appendRow(linha_(r, links));
     cache.put(janela, String(n + 1), 700);
     if (r.fotos.length) cache.put('f' + janela, String(nf + r.fotos.length), 700);
+    cache.remove('ranking'); // o ranking do formulário recalcula com este lançamento
     return resp_({ ok: true, duplicados: busca.duplicados });
   } finally {
     lock.releaseLock();

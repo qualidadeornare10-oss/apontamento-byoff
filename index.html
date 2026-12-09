@@ -131,6 +131,24 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;user-sel
 .foto img{width:100%;height:100%;object-fit:cover;display:block}
 .foto button{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:18px;line-height:1;cursor:pointer}
 .links code{font-family:var(--mono);font-size:12px;word-break:break-all;user-select:all;min-width:0}
+.rank{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.rank h2{font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:600}
+.rank-eu{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--brand-soft)}
+.rank-eu .big{font-size:24px;font-weight:600;color:var(--brand)}
+.rank-eu .big b{font-family:var(--mono);font-weight:600}
+.rank-eu .sub{font-size:13.5px;color:var(--ink);margin-top:6px}
+.rank-eu .sub+.sub{margin-top:3px}
+.prog{height:12px;background:var(--surface);border-radius:7px;overflow:hidden;margin-top:8px;border:1px solid var(--line)}
+.prog i{display:block;height:100%;background:var(--ok);border-radius:7px}
+.rank .seg{margin-top:12px;max-width:280px}
+.rank-lista{list-style:none;margin:10px 0 0;padding:0}
+.rank-lista li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 6px;border-top:1px solid var(--line);border-radius:6px}
+.rank-lista li.eu{background:var(--brand-soft);font-weight:600}
+.rank-lista li.gap{display:block;text-align:center;color:var(--muted);padding:2px 0;border-top:0}
+.rank-lista .pos{font-family:var(--mono);color:var(--muted);text-align:center}
+.rank-lista .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank-lista .pts{font-family:var(--mono);text-align:right;white-space:nowrap}
+.rank-lista .pts small{font-family:var(--font);color:var(--muted);font-size:12px;font-weight:400}
 @media (prefers-reduced-motion:no-preference){.defrow,.btn{transition:background-color .15s}}
 </style>
 </head>
@@ -243,6 +261,20 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;user-sel
     <section id="done" class="card done" hidden>
       <div class="note ok" style="margin:0 0 12px"><h3>Lançamento registrado</h3><div id="done-txt"></div></div>
       <button class="btn" id="novo" type="button">Novo lançamento</button>
+      <div id="rank" class="rank" hidden aria-live="polite">
+        <h2>Programa de Pontos</h2>
+        <div id="rank-msg" class="hint"></div>
+        <div id="rank-corpo" hidden>
+          <div id="rank-eu" class="rank-eu"></div>
+          <div class="seg" role="radiogroup" aria-label="Ranking">
+            <input type="radio" name="rank-modo" id="rank-mes" value="mes" checked><label for="rank-mes">Ranking do mês</label>
+            <input type="radio" name="rank-modo" id="rank-geral" value="geral"><label for="rank-geral">Geral</label>
+          </div>
+          <ol id="rank-lista" class="rank-lista"></ol>
+          <button class="btn ghost small" id="rank-todos" type="button" hidden>Ver todos</button>
+          <p class="hint" id="rank-pe"></p>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -314,6 +346,6 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;user-sel
     </div>
   </main>
 </div>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

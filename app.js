@@ -384,6 +384,7 @@
       $('done-txt').textContent = txt;
       $('form').hidden = true; $('done').hidden = false; window.scrollTo(0, 0);
       idAtual = null;
+      carregaRanking(dados);
       if (chaveCtrl && carregou) carregaControle();
     }).catch(function (e) {
       if (e && e.erro === 'chave_invalida') { chaveLanc = null; guardaSet('localStorage', LS_LANC, null); estadoEnvio(); }
@@ -393,7 +394,99 @@
     });
   });
 
+  // ---------- Programa de Pontos (ranking depois de lançar) ----------
+  var rank = null, rankTodos = false, rankLanc = null;
+  var RANK_TOP = 10;
+
+  /** Mesma regra do Pontos.gs: no dia; turno da Noite até as 12h do dia seguinte. */
+  function lancNoPrazo(d) {
+    if (d.data === hoje()) return true;
+    var o = new Date(); o.setDate(o.getDate() - 1);
+    var ontem = o.getFullYear() + '-' + pad(o.getMonth() + 1) + '-' + pad(o.getDate());
+    return d.turno === 'Noite' && d.data === ontem && new Date().getHours() < 12;
+  }
+  function pts(n, sufixo) { return h('span', {class: 'pts'}, nfmt(n) + ' ', h('small', null, (n === 1 ? 'pt' : 'pts') + (sufixo || ''))); }
+
+  function carregaRanking(dados) {
+    rank = null; rankTodos = false; rankLanc = dados; $('rank-mes').checked = true;
+    $('rank').hidden = false; $('rank-corpo').hidden = true;
+    $('rank-msg').textContent = 'Carregando sua pontuação…';
+    api('ranking', {chave: chaveLanc, operador: dados.operador}, 25000).then(function (j) {
+      rank = j; $('rank-msg').textContent = ''; $('rank-corpo').hidden = false; renderRanking();
+    }, function (e) {
+      $('rank-msg').textContent = e && e.erro === 'acao_invalida'
+        ? '' : 'Não foi possível carregar a pontuação agora. Seu lançamento foi registrado normalmente.';
+      if (e && e.erro === 'acao_invalida') $('rank').hidden = true; // servidor ainda sem o ranking
+    });
+  }
+
+  function renderRanking() {
+    if (!rank) return;
+    var meta = rank.meta, eu = rank.eu >= 0 ? rank.ops[rank.eu] : null, mes = $('rank-mes').checked;
+    var campo = mes ? 'pontosMes' : 'total';
+
+    // ordena e numera (empate divide a posição)
+    var lista = rank.ops.map(function (x, i) { return {x: x, i: i}; })
+      .filter(function (o) { return o.x[campo] > 0 || o.i === rank.eu; })
+      .sort(function (a, b) { return b.x[campo] - a.x[campo] || (a.x.nome < b.x.nome ? -1 : 1); });
+    var pos = 0, ant = null;
+    lista.forEach(function (o, k) { if (o.x[campo] !== ant) { pos = k + 1; ant = o.x[campo]; } o.pos = pos; });
+    var minha = null; lista.forEach(function (o) { if (o.i === rank.eu) minha = o; });
+
+    // cartão do operador
+    var box = $('rank-eu'); box.textContent = '';
+    if (rankLanc && !lancNoPrazo(rankLanc)) {
+      box.appendChild(h('div', {class: 'note warn', style: 'margin:0 0 10px'},
+        'Este lançamento não é do dia de hoje, então não vale ponto. Só pontua quem lança no próprio dia.'));
+    }
+    if (eu) {
+      box.appendChild(h('div', {class: 'big'}, h('b', null, String(eu.progresso)), ' de ' + meta + ' pontos'));
+      var bar = h('div', {class: 'prog', role: 'img', 'aria-label': eu.progresso + ' de ' + meta + ' pontos'}, h('i'));
+      bar.firstChild.style.width = Math.min(100, eu.progresso / meta * 100) + '%';
+      box.appendChild(bar);
+      if (eu.beneficios > 0) {
+        box.appendChild(h('div', {class: 'sub'}, '🎉 Você tem ' + eu.beneficios + (eu.beneficios > 1 ? ' benefícios' : ' benefício') +
+          ' para resgatar! Fale com a Qualidade.'));
+      } else {
+        box.appendChild(h('div', {class: 'sub'}, 'Faltam ' + (meta - eu.progresso) + ' para o próximo benefício.'));
+      }
+      var falta = rank.bonusCada - (eu.sequencia % rank.bonusCada);
+      box.appendChild(h('div', {class: 'sub'}, eu.sequencia > 0
+        ? '🔥 ' + eu.sequencia + (eu.sequencia > 1 ? ' dias seguidos' : ' dia seguido') + ' · faltam ' + falta + ' para +1 ponto bônus'
+        : 'Lance ' + rank.bonusCada + ' dias seguidos e ganhe +1 ponto bônus.'));
+      if (minha && minha.x[campo] > 0) {
+        box.appendChild(h('div', {class: 'sub'}, (mes ? 'Ranking do mês: ' : 'Ranking geral: ') + minha.pos + 'º lugar'));
+      }
+    } else {
+      box.appendChild(h('div', {class: 'sub'}, 'Seu nome ainda não aparece no ranking. Se achar que é um erro, fale com a Qualidade.'));
+    }
+
+    // lista
+    var ol = $('rank-lista'); ol.textContent = '';
+    var mostrar = rankTodos ? lista : lista.slice(0, RANK_TOP);
+    var medalha = ['🥇', '🥈', '🥉'];
+    function linha(o) {
+      return h('li', {class: o.i === rank.eu ? 'eu' : ''},
+        h('span', {class: 'pos'}, o.pos <= 3 && o.x[campo] > 0 ? medalha[o.pos - 1] : o.pos + 'º'),
+        h('span', {class: 'nm'}, o.x.nome), pts(o.x[campo]));
+    }
+    mostrar.forEach(function (o) { ol.appendChild(linha(o)); });
+    if (!rankTodos && minha && mostrar.indexOf(minha) < 0) {
+      ol.appendChild(h('li', {class: 'gap'}, '⋯')); ol.appendChild(linha(minha));
+    }
+    if (!lista.length) ol.appendChild(h('li', {class: 'gap'}, mes ? 'Ninguém pontuou neste mês ainda.' : 'Ninguém pontuou ainda.'));
+    $('rank-todos').hidden = rankTodos || lista.length <= RANK_TOP;
+    $('rank-pe').textContent = '1 dia lançado no prazo = 1 ponto · ' + rank.bonusCada + ' dias seguidos = +1 bônus · ' +
+      meta + ' pontos = 1 benefício. ' + (mes ? 'O 1º do mês ganha a placa "Buy Off do Mês". ' : '') +
+      'Atualizado em ' + rank.atualizado + '.';
+  }
+  document.querySelectorAll('input[name="rank-modo"]').forEach(function (r) {
+    r.addEventListener('change', function () { rankTodos = false; renderRanking(); });
+  });
+  $('rank-todos').addEventListener('click', function () { rankTodos = true; renderRanking(); });
+
   $('novo').addEventListener('click', function () {
+    $('rank').hidden = true;
     DEFEITOS.forEach(function (d) { $('q-' + d[0]).value = ''; });
     $('producao').value = ''; $('obs').value = ''; // a unidade (peça/pilha) fica como estava
     fotos = []; renderFotos();

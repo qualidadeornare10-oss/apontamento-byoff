@@ -16,6 +16,7 @@ Celular / tablet  ──►  GitHub Pages (index.html + app.js)
 | `index.html` | Repositório do GitHub (página do formulário) |
 | `app.js` | Repositório do GitHub (lógica do formulário) |
 | `Code.gs` | Editor do Apps Script da planilha (**não** suba para o GitHub se quiser, mas ele não contém segredos) |
+| `Pontos.gs` | Editor do Apps Script da planilha, como arquivo separado (Programa de Pontos, ver abaixo) |
 | `README.md` | Repositório do GitHub (este guia) |
 | `chatbot/` | Chatbot de relatórios no WhatsApp (n8n + WAHA, roda num computador com Docker; guia em [`chatbot/README.md`](chatbot/README.md)) |
 
@@ -111,6 +112,36 @@ Os códigos de defeito ficam em ordem numérica crescente, na mesma ordem no `ap
 - **Download manual:** na planilha, **Arquivo > Fazer download > Microsoft Excel (.xlsx)**.
 - **Pelo formulário:** aba Controle > **Exportar CSV** (abre no Excel com acentos corretos).
 - Correções e exclusões: edite a linha direto na planilha. **Não mude a ordem das colunas** (o servidor depende dela).
+
+---
+
+## Programa de Pontos (piloto)
+
+O arquivo [`Pontos.gs`](Pontos.gs) cria a aba **Pontos** na mesma planilha. Ele só **lê** a aba de lançamentos: o formulário, o `doPost` e o chatbot continuam iguais, e os lançamentos continuam caindo na aba de sempre.
+
+**Regras:** 1 dia lançado no prazo = 1 ponto (vários setores/turnos no mesmo dia contam 1) · 5 dias seguidos = +1 bônus · 15 pontos = 1 benefício. No prazo = registrado no próprio dia; turno da Noite vale até as 12h do dia seguinte. "Seguidos" conta só os dias em que a fábrica teve algum lançamento, então domingo e feriado não quebram a sequência.
+
+**Instalar (uma vez):**
+1. Planilha > Extensões > Apps Script > **+** > Script > nome `Pontos` > cole o `Pontos.gs` e salve.
+2. Confira `PONTOS.inicio` (primeiro dia que conta) no topo do arquivo.
+3. Rode `instalarPontos()` e autorize. Ele cria as abas e um gatilho que atualiza os pontos de 5 em 5 minutos. **Não** precisa de nova implantação do App da Web.
+4. Para atualizar na hora: menu **Buy Off > Atualizar pontos agora** (aparece ao reabrir a planilha).
+
+**Abas:**
+- **Pontos**: saldo, progresso "x de 15", benefícios disponíveis (linha verde), sequência, pontos no mês (para a placa "Buy Off do Mês") e lançamentos fora do prazo. É reescrita a cada atualização: não edite nela.
+- **Pontos - Nomes**: enquanto não há lista fechada, os pontos vão pelo nome digitado. Maiúscula, acento e espaço já se juntam sozinhos; para juntar "Zé" com "José Silva", preencha a coluna **Nome no programa**. Escreva `ignorar` para não contar (testes). Os nomes novos entram sozinhos na lista.
+- **Pontos - Resgates**: anote cada benefício entregue (data, operador como aparece na aba Pontos, benefício, pontos; vazio = 15). O valor sai do saldo na próxima atualização.
+
+**Ranking no formulário:** depois de lançar, o operador vê os pontos dele ("7 de 15", sequência, posição) e o ranking do mês e geral (top 10, mais a linha dele). O servidor só devolve nome e pontos, com a mesma chave de lançamento do QR code. O resultado fica 5 minutos em cache, e cada lançamento novo limpa o cache, então o ponto recém-ganho já aparece. Para ligar:
+1. No Apps Script, cole o `Code.gs` e o `Pontos.gs` atualizados e salve.
+2. **Implantar > Gerenciar implantações > lápis > Versão: Nova versão > Implantar.** A URL do App da Web continua a mesma, então os QR codes não mudam.
+3. Suba o `index.html` e o `app.js` para o GitHub Pages.
+
+Se o site for atualizado antes do servidor, a parte do ranking só não aparece; o lançamento funciona normalmente.
+
+O teto de 1 resgate de horas por mês, a antecedência de 2 dias e o limite de 1 pessoa por setor são conferidos por quem anota o resgate. A validade de 90 dias não é aplicada no piloto, que dura 60 dias.
+
+Teste do cálculo (no PC da empresa, pela imagem do n8n): `docker run --rm --entrypoint node -v "<repo>:/app" -w /app n8nio/n8n:2.47.7 test/teste-pontos.js`
 
 ---
 
