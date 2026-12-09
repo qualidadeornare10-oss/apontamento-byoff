@@ -245,7 +245,7 @@ function normNome_(s) {
 function escreverPontos_(ss, r) {
   var aba = ss.getSheetByName(PONTOS.abaPontos) || ss.insertSheet(PONTOS.abaPontos);
   aba.clear();
-  var cab = ['Operador', 'Saldo', 'Progresso p/ próximo benefício', 'Benefícios disponíveis',
+  var cab = ['Operador', 'Saldo', 'Progresso p/ próximo benefício', '', 'Benefícios disponíveis',
              'Dias no prazo', 'Bônus', 'Total ganho', 'Resgatado', 'Sequência atual (dias)',
              'Pontos no mês', 'Último lançamento', 'Lançamentos fora do prazo', 'Nomes digitados'];
   var p = PONTOS.inicio.split('-');
@@ -255,29 +255,48 @@ function escreverPontos_(ss, r) {
     ' · Atualizado em ' + Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm')).setFontColor('#5a6474');
   aba.getRange(4, 1, 1, cab.length).setValues([cab]).setFontWeight('bold')
     .setBackground('#0f2a4a').setFontColor('#ffffff').setWrap(true);
+  aba.getRange(4, 3, 1, 2).merge(); // título do progresso cobre o texto e a barra
   aba.setFrozenRows(4);
 
   if (r.operadores.length) {
     var linhas = r.operadores.map(function (x) {
-      var barra = new Array(x.progresso + 1).join('█') + new Array(PONTOS.meta - x.progresso + 1).join('░');
-      return [seguro_(x.nome), x.saldo, barra + '  ' + x.progresso + ' de ' + PONTOS.meta, x.beneficios,
+      return [seguro_(x.nome), x.saldo, x.progresso + ' de ' + PONTOS.meta, '', x.beneficios,
               x.diasOk, x.bonus, x.total, x.resgatado, x.sequencia, x.pontosMes,
               x.ultimo ? Utilities.parseDate(x.ultimo, TZ, 'yyyy-MM-dd') : '', x.atrasados,
               seguro_(x.grafias.join(' / '))];
     });
     aba.getRange(5, 1, linhas.length, cab.length).setValues(linhas);
-    aba.getRange(5, 11, linhas.length, 1).setNumberFormat('dd/MM/yyyy');
+    // barra de verdade (SPARKLINE). As opções ficam em P1:Q3 (colunas escondidas). O separador de
+    // argumentos depende do idioma da planilha ("," em inglês, ";" em português): testa e usa o que funcionar.
+    aba.getRange(1, 16, 3, 2).setValues([['charttype', 'bar'], ['max', PONTOS.meta], ['color1', '#17744A']]);
+    aba.hideColumns(16, 2);
+    var sep = separadorFormula_(aba.getRange(4, 16));
+    aba.getRange(5, 4, linhas.length, 1).setFormulas(r.operadores.map(function (x) {
+      return ['=SPARKLINE(' + x.progresso + sep + '$P$1:$Q$3)'];
+    }));
+    aba.getRange(5, 12, linhas.length, 1).setNumberFormat('dd/MM/yyyy');
+    aba.getRange(5, 3, linhas.length, 1).setHorizontalAlignment('right');
     aba.getRange(5, 2, linhas.length, 1).setFontWeight('bold');
     // quem já tem benefício para resgatar fica em verde
     linhas.forEach(function (l, i) {
-      if (l[3] > 0) aba.getRange(5 + i, 1, 1, cab.length).setBackground('#e6f4ea');
+      if (l[4] > 0) aba.getRange(5 + i, 1, 1, cab.length).setBackground('#e6f4ea');
     });
   } else {
     aba.getRange(5, 1).setValue('Nenhum lançamento desde o início do piloto.');
   }
   aba.setColumnWidth(1, 200);
-  aba.setColumnWidth(3, 230);
-  aba.setColumnWidth(13, 260);
+  aba.setColumnWidth(3, 70);
+  aba.setColumnWidth(4, 160);
+  aba.setColumnWidth(14, 260);
+}
+
+/** "," ou ";" conforme o idioma da planilha: testa =SUM(1,2) numa célula de rascunho e apaga. */
+function separadorFormula_(cel) {
+  cel.setFormula('=SUM(1,2)');
+  SpreadsheetApp.flush();
+  var ok = cel.getValue() === 3;
+  cel.clearContent();
+  return ok ? ',' : ';';
 }
 
 function abaNomes_(ss) {

@@ -128,7 +128,7 @@ O arquivo [`Pontos.gs`](Pontos.gs) cria a aba **Pontos** na mesma planilha. Ele 
 4. Para atualizar na hora: menu **Buy Off > Atualizar pontos agora** (aparece ao reabrir a planilha).
 
 **Abas:**
-- **Pontos**: saldo, progresso "x de 15", benefícios disponíveis (linha verde), sequência, pontos no mês (para a placa "Buy Off do Mês") e lançamentos fora do prazo. É reescrita a cada atualização: não edite nela.
+- **Pontos**: saldo, progresso "x de 15" com barra, benefícios disponíveis (linha verde), sequência, pontos no mês (para a placa "Buy Off do Mês") e lançamentos fora do prazo. É reescrita a cada atualização: não edite nela.
 - **Pontos - Nomes**: enquanto não há lista fechada, os pontos vão pelo nome digitado. Maiúscula, acento e espaço já se juntam sozinhos; para juntar "Zé" com "José Silva", preencha a coluna **Nome no programa**. Escreva `ignorar` para não contar (testes). Os nomes novos entram sozinhos na lista.
 - **Pontos - Resgates**: anote cada benefício entregue (data, operador como aparece na aba Pontos, benefício, pontos; vazio = 15). O valor sai do saldo na próxima atualização.
 
