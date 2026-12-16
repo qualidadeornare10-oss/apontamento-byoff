@@ -1,0 +1,401 @@
+﻿<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Como lançar o Buy Off</title>
+<!-- Folha de mural (A4, 2 páginas) explicando o formulário de apontamento.
+     Fica ao lado do QR code. Gerar PDF: Edge headless --print-to-pdf (margens: nenhuma). -->
+<style>
+@page { size: A4; margin: 0; }
+:root{
+  --ink:#14202E; --navy:#0F1B2D; --muted:#5B6877; --line:#DCE1E7; --soft:#F4F6F9;
+  --brand:#17325C; --brand2:#1E5BC6; --brand-soft:#E4EBF6;
+  --y:#FFC53D; --y-soft:#FFF6DC; --y-line:#F2D27A;
+  --ok:#17744A; --ok2:#1F9A5F; --ok-soft:#E6F5EC;
+  --bad:#C8322A; --bad-soft:#FDECEA; --warn:#9A5B00;
+  --head:'Bahnschrift','Segoe UI',Arial,sans-serif;
+  --body:'Segoe UI',Arial,sans-serif;
+  --mono:Consolas,'Cascadia Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#fff;color:var(--ink);font-family:var(--body);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;height:297mm;position:relative;overflow:hidden;display:flex;flex-direction:column;break-after:page;page-break-after:always}
+.page:last-child{break-after:auto;page-break-after:auto}
+
+/* Cabeçalho */
+header{background:var(--navy);color:#fff;padding:7mm 9mm 5.5mm;display:flex;justify-content:space-between;align-items:flex-start;gap:6mm;border-bottom:2.2mm solid var(--y)}
+.kicker{font-family:var(--head);font-weight:700;font-size:9pt;letter-spacing:.24em;color:var(--y);text-transform:uppercase}
+h1{font-family:var(--head);font-weight:700;font-size:29pt;line-height:1;white-space:nowrap;letter-spacing:.01em;margin:2mm 0 2.2mm;text-transform:uppercase}
+.p2 h1{font-size:22pt;margin:1.6mm 0 0}
+.p2 main{gap:4mm;padding-top:5mm;padding-bottom:4mm}
+.tag{font-size:10.5pt;color:#C9D3E0}
+.tag b{color:#fff;font-weight:600}
+.hright{text-align:right;flex:none}
+.hright .lbl{font-family:var(--head);font-weight:700;font-size:9pt;letter-spacing:.2em;color:var(--y);margin-bottom:1.6mm}
+.pill{display:inline-flex;align-items:center;gap:2mm;border:.35mm solid rgba(255,255,255,.55);border-radius:2mm;padding:1.6mm 3.2mm;font-weight:600;font-size:10.5pt}
+.pill.qr{background:var(--y);color:var(--ink);border-color:var(--y);font-family:var(--head);font-weight:700;font-size:13pt;letter-spacing:.04em;padding:2.2mm 4mm}
+.pill.qr svg{width:6mm;height:6mm}
+
+main{flex:1;padding:6mm 9mm 0;display:flex;flex-direction:column;gap:6mm}
+h2{font-family:var(--head);font-weight:700;font-size:13pt;letter-spacing:.03em;text-transform:uppercase;display:flex;align-items:baseline;gap:2.5mm;margin-bottom:3.4mm}
+h2::before{content:"";width:1.4mm;height:5mm;background:var(--y);border-radius:.4mm;align-self:center}
+h2 small{font-family:var(--body);text-transform:none;letter-spacing:0;font-weight:400;font-size:9.5pt;color:var(--muted)}
+
+/* Passos */
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:2.6mm}
+.step{position:relative;background:var(--soft);border:.3mm solid var(--line);border-radius:2.6mm;padding:6mm 2mm 3.4mm;text-align:center}
+.num{position:absolute;top:-2.6mm;left:-1.4mm;width:6mm;height:6mm;border-radius:50%;background:var(--navy);color:var(--y);font-family:var(--head);font-weight:700;font-size:9.5pt;display:flex;align-items:center;justify-content:center;border:.5mm solid #fff}
+.ico{width:13mm;height:13mm;border-radius:2.4mm;background:var(--y-soft);margin:0 auto 2.4mm;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.ico svg{width:8mm;height:8mm}
+.step b{display:block;font-family:var(--head);font-weight:700;font-size:11pt;line-height:1.1;margin-bottom:1.2mm}
+.step span{display:block;font-size:8.2pt;line-height:1.3;color:var(--muted)}
+.step.go{background:var(--ok-soft);border:.5mm solid var(--ok2)}
+.step.go .ico{background:var(--ok);color:#fff}
+.step.go b{color:var(--ok)}
+.step.qr{background:var(--y-soft);border:.5mm solid var(--y)}
+.step.qr .ico{background:var(--y)}
+
+/* Tela parte por parte */
+.tela{display:grid;grid-template-columns:72mm 1fr;gap:6mm;flex:1;min-height:0}
+.phone{background:var(--navy);border-radius:7mm;padding:3.2mm;box-shadow:0 1.5mm 4mm rgba(15,27,45,.25);align-self:start}
+.screen{background:#EDEFF2;border-radius:4.6mm;overflow:hidden;padding:3.4mm 3mm 3mm;position:relative}
+.notch{width:18mm;height:1.6mm;border-radius:1mm;background:#2A3A52;margin:0 auto 2.4mm}
+.s-eye{font-size:5.6pt;letter-spacing:.1em;color:var(--muted);font-weight:700;text-transform:uppercase}
+.s-h1{font-weight:700;font-size:11.5pt;margin:.6mm 0 2mm}
+.s-card{background:#fff;border:.25mm solid #D3D9E0;border-radius:2mm;padding:2.2mm;margin-top:2mm;position:relative}
+.s-card h6{font-size:5.4pt;letter-spacing:.09em;color:var(--muted);text-transform:uppercase;margin-bottom:1.4mm;font-weight:700}
+.s-l{font-size:5.6pt;color:var(--muted);font-weight:600;margin:1.2mm 0 .6mm}
+.s-in{background:#EDEFF2;border:.25mm solid #D3D9E0;border-radius:1.2mm;height:5mm;display:flex;align-items:center;justify-content:space-between;padding:0 1.8mm;font-size:6.6pt;font-weight:600}
+.s-in.ph{color:#8A96A5;font-weight:400}
+.s-row{display:grid;grid-template-columns:1fr 1fr;gap:1.6mm}
+.s-seg{display:grid;grid-template-columns:1fr 1fr;border:.25mm solid #D3D9E0;border-radius:1.2mm;overflow:hidden;height:5mm;font-size:6pt;font-weight:600}
+.s-seg i{font-style:normal;display:flex;align-items:center;justify-content:center;color:var(--muted);background:#EDEFF2}
+.s-seg i.on{background:var(--brand);color:#fff}
+.s-def{display:grid;grid-template-columns:7mm 1fr auto;align-items:center;gap:1.2mm;padding:1mm 0;border-top:.25mm solid #E3E7EC;font-size:6pt}
+.s-def.on{background:var(--brand-soft);border-radius:1mm}
+.s-def .c{font-family:var(--mono);font-weight:700}
+.s-st{display:flex;gap:.6mm}
+.s-st i{font-style:normal;width:4.2mm;height:4.2mm;border:.25mm solid #D3D9E0;border-radius:.8mm;background:#EDEFF2;display:flex;align-items:center;justify-content:center;font-size:6.5pt;line-height:1}
+.s-st i.v{width:5mm;font-family:var(--mono);background:#fff}
+.s-bar{display:flex;justify-content:space-between;align-items:center;background:#fff;border:.25mm solid #D3D9E0;border-radius:2mm;padding:1.8mm 2.2mm;margin-top:2mm}
+.s-bar small{display:block;font-size:4.8pt;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.s-bar b{font-family:var(--mono);font-size:9pt}
+.s-btn{background:var(--brand);color:#fff;border-radius:1.4mm;padding:1.6mm 2.4mm;font-size:6.4pt;font-weight:700}
+.mk{position:absolute;right:-1.6mm;top:-1.8mm;width:5mm;height:5mm;border-radius:50%;background:var(--y);color:var(--ink);font-family:var(--head);font-weight:700;font-size:8pt;display:flex;align-items:center;justify-content:center;border:.45mm solid var(--navy);z-index:2}
+
+.call{display:flex;flex-direction:column;gap:2.4mm}
+.ci{display:grid;grid-template-columns:7mm 1fr;gap:3mm;align-items:start;background:#fff;border:.3mm solid var(--line);border-radius:2.4mm;padding:2.6mm 3.2mm}
+.ci .n{width:7mm;height:7mm;border-radius:50%;background:var(--y);font-family:var(--head);font-weight:700;font-size:11pt;display:flex;align-items:center;justify-content:center;border:.5mm solid var(--navy)}
+.ci b{font-family:var(--head);font-weight:700;font-size:11.5pt;display:block;margin-bottom:.6mm}
+.ci p{font-size:9pt;line-height:1.38;color:#334155}
+.ci p em{font-style:normal;font-weight:700;color:var(--ink)}
+.ci.go{border:.5mm solid var(--ok2);background:var(--ok-soft)}
+.ci.go .n{background:var(--ok);color:#fff;border-color:var(--ok)}
+.ci.go b{color:var(--ok)}
+
+/* Rodapé */
+footer{background:var(--navy);color:#C9D3E0;font-size:8.8pt;padding:3.4mm 9mm;display:flex;justify-content:space-between;align-items:center;margin-top:auto}
+footer b{color:var(--y);font-weight:600}
+.legend{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;margin:0 0 4mm}
+.lg{border-left:1.2mm solid var(--brand);padding:1.4mm 3mm;font-size:8.8pt;line-height:1.35;color:#334155}
+.lg b{color:var(--ink)}
+.lg.y{border-color:var(--y)} .lg.r{border-color:var(--bad)} .lg.r b{color:var(--bad)}
+
+/* Página 2 */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+.unit{border:.3mm solid var(--line);border-radius:2.8mm;overflow:hidden;background:#fff}
+.unit .top{display:flex;align-items:center;gap:3mm;padding:3mm 4mm;color:#fff;background:var(--brand)}
+.unit.pilha .top{background:#4A5A70}
+.unit .top svg{width:9mm;height:9mm;flex:none}
+.unit .top b{font-family:var(--head);font-weight:700;font-size:15pt;letter-spacing:.04em}
+.unit .top small{display:block;font-size:8.5pt;color:rgba(255,255,255,.8)}
+.unit ul{list-style:none;padding:3mm 4mm 3.4mm;display:flex;flex-direction:column;gap:1.6mm}
+.unit li{font-size:9pt;line-height:1.35;padding-left:5mm;position:relative;color:#334155}
+.unit li::before{content:"›";position:absolute;left:.6mm;top:-.6mm;font-weight:700;color:var(--brand2);font-size:11pt}
+.unit li b{color:var(--ink)}
+
+.defbox{display:grid;grid-template-columns:82mm 1fr;gap:5mm;background:var(--soft);border:.3mm solid var(--line);border-radius:2.8mm;padding:4mm}
+.dmock{background:#fff;border:.3mm solid #D3D9E0;border-radius:2.2mm;padding:2.4mm 3mm}
+.drow{display:grid;grid-template-columns:11mm 1fr auto;gap:2mm;align-items:center;padding:1.5mm 1mm;border-top:.25mm solid #E3E7EC;font-size:9pt}
+.drow:first-child{border-top:0}
+.drow.on{background:var(--brand-soft);border-radius:1.2mm}
+.drow .c{font-family:var(--mono);font-weight:700}
+.st{display:flex;gap:1mm}
+.st i{font-style:normal;width:6.4mm;height:6.4mm;border:.3mm solid #D3D9E0;border-radius:1.2mm;background:#EDEFF2;display:flex;align-items:center;justify-content:center;font-size:11pt;line-height:1}
+.st i.v{width:8mm;background:#fff;font-family:var(--mono);font-size:10pt}
+.drow.on .st i.v{border-color:var(--brand);font-weight:700}
+.dtot{display:flex;gap:6mm;margin-top:2mm;padding:2mm 1mm 0;border-top:.5mm solid var(--line)}
+.dtot small{display:block;font-size:6.8pt;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.dtot b{font-family:var(--mono);font-size:15pt}
+.dtot .bad{color:var(--bad)}
+.dtxt{display:flex;flex-direction:column;gap:2.2mm}
+.dtxt .it{display:grid;grid-template-columns:6mm 1fr;gap:2.4mm;font-size:9.2pt;line-height:1.38;color:#334155}
+.dtxt .it svg{width:6mm;height:6mm;color:var(--ok)}
+.dtxt .it b{color:var(--ink)}
+.calc{background:#fff;border:.3mm dashed #B8C2CE;border-radius:2mm;padding:2.4mm 3mm;font-size:9pt;line-height:1.45}
+.calc code{font-family:var(--mono);font-weight:700;background:var(--y-soft);padding:0 1mm;border-radius:.6mm}
+
+.flow{display:grid;grid-template-columns:1fr 7mm 1fr 7mm 1fr;align-items:stretch}
+.fl{border:.3mm solid var(--line);border-radius:2.6mm;padding:3mm;background:#fff;display:flex;flex-direction:column;gap:2mm}
+.fl .t{font-family:var(--head);font-weight:700;font-size:11pt}
+.fl p{font-size:8.6pt;line-height:1.35;color:var(--muted)}
+.arrow{display:flex;align-items:center;justify-content:center;color:var(--brand2)}
+.arrow svg{width:6mm;height:6mm}
+.mbtn{background:var(--brand);color:#fff;border-radius:1.6mm;padding:2.2mm 3mm;font-size:9pt;font-weight:700;text-align:center}
+.mbtn.ghost{background:#fff;color:var(--brand);border:.35mm solid var(--brand)}
+.mok{background:var(--ok-soft);color:var(--ok);border-radius:1.6mm;padding:2mm 2.6mm;font-size:8pt;line-height:1.3}
+.mok b{display:block;font-size:10pt}
+.fotos{display:flex;gap:1.6mm}
+.fotos i{flex:1;aspect-ratio:1;border-radius:1.4mm;background:#EEF1F5;border:.3mm solid #D3D9E0;display:flex;align-items:center;justify-content:center;color:#8A96A5}
+.fotos i svg{width:5mm;height:5mm}
+
+.alerts{display:grid;grid-template-columns:1fr 1fr;gap:2.6mm}
+.al{display:grid;grid-template-columns:8mm 1fr;gap:2.6mm;border-radius:2.4mm;padding:2.6mm 3mm;border:.3mm solid}
+.al svg{width:8mm;height:8mm}
+.al q{display:block;quotes:"“" "”";font-size:8.8pt;font-weight:600;line-height:1.3;margin-bottom:1mm}
+.al p{font-size:8.6pt;line-height:1.35;color:#334155}
+.al p b{color:var(--ink)}
+.al.w{background:var(--y-soft);border-color:var(--y-line)} .al.w svg{color:var(--warn)} .al.w q{color:var(--warn)}
+.al.r{background:var(--bad-soft);border-color:#F3B9B4} .al.r svg{color:var(--bad)} .al.r q{color:var(--bad)}
+
+/* Faixa final: mesmo gradiente das etiquetas do QR code (qr-code.html) */
+.banner{color:#fff;padding:5mm 9mm;display:flex;justify-content:space-between;align-items:center;gap:6mm;margin-top:auto;border-top:1.4mm solid var(--y);
+  background:
+    radial-gradient(circle at 92% -20%, rgba(255,255,255,.16) 0 22%, transparent 22.5%),
+    radial-gradient(circle at 4% 140%, rgba(255,255,255,.10) 0 26%, transparent 26.5%),
+    linear-gradient(110deg, #0E2448 0%, #17325C 30%, #1E5BC6 68%, #1FB5D6 100%)}
+.banner .big{font-family:var(--head);font-weight:700;font-size:18pt;line-height:1.15;text-shadow:0 .5mm 1.2mm rgba(0,0,0,.25)}
+.banner .big span{color:var(--y)}
+.banner .sm{font-size:8.6pt;text-align:right;line-height:1.4;color:rgba(255,255,255,.92);max-width:60mm}
+.banner .sm b{color:#fff}
+</style></head>
+<body>
+
+<!-- ============ PÁGINA 1 ============ -->
+<section class="page">
+  <header>
+    <div>
+      <div class="kicker">Ornare · Qualidade · Pintura</div>
+      <h1>Apontamento Buy Off</h1>
+      <div class="tag">Leia o QR, preencha e registre: <b>um lançamento por setor, a cada turno.</b></div>
+    </div>
+    <div class="hright">
+      <div class="lbl">COMECE AQUI</div>
+      <div class="pill qr">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v1M14 20h1M18 18h3v3h-3"/></svg>
+        QR CODE AO LADO
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div>
+      <h2>Faça nessa ordem</h2>
+      <div class="steps">
+        <div class="step qr"><div class="num">1</div>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 6h4"/><rect x="9" y="10" width="6" height="6" rx=".8"/></svg></div>
+          <b>Ler o QR</b><span>Câmera do celular no QR ao lado</span></div>
+        <div class="step"><div class="num">2</div>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V10l5 3V10l5 3V10l5 3V5h3v16z"/><path d="M7 17h2M12 17h2"/></svg></div>
+          <b>Escolher o setor</b><span>Abrem os códigos Q do seu setor</span></div>
+        <div class="step"><div class="num">3</div>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></div>
+          <b>Seu nome e turno</b><span>Data e semana já vêm prontas</span></div>
+        <div class="step"><div class="num">4</div>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg></div>
+          <b>Produção do turno</b><span>Em peças ou em pilhas</span></div>
+        <div class="step"><div class="num">5</div>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M11 8v3.5M11 14.5v.01"/></svg></div>
+          <b>Defeitos</b><span>Quantas peças em cada código</span></div>
+        <div class="step go"><div class="num">6</div>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+          <b>Registrar</b><span>Espere a tela verde de confirmação</span></div>
+      </div>
+    </div>
+
+    <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+      <h2>A tela, parte por parte <small>· os números batem com o celular</small></h2>
+      <div class="tela">
+        <div class="phone"><div class="screen">
+          <div class="notch"></div>
+          <div class="s-eye">Ornare Móveis · Pintura</div>
+          <div class="s-h1">Apontamento Buy Off</div>
+
+          <div class="s-card"><span class="mk">A</span>
+            <h6>Identificação</h6>
+            <div class="s-l" style="margin-top:0">Setor</div>
+            <div class="s-in">SPUTZZ <span>▾</span></div>
+            <div class="s-row">
+              <div><div class="s-l">Operador</div><div class="s-in ph">Nome de quem lança</div></div>
+              <div><div class="s-l">Data</div><div class="s-in">04/12/2026</div></div>
+            </div>
+            <div class="s-row">
+              <div><div class="s-l">Turno</div><div class="s-seg"><i class="on">Dia</i><i>Noite</i></div></div>
+              <div><div class="s-l">Semana</div><div class="s-in">Semana 49</div></div>
+            </div>
+          </div>
+
+          <div class="s-card"><span class="mk">B</span>
+            <h6>Produção</h6>
+            <div class="s-seg"><i class="on">Peça</i><i>Pilha</i></div>
+            <div class="s-l">Produção total (peças)</div>
+            <div class="s-in">150</div>
+          </div>
+
+          <div class="s-card"><span class="mk">C</span>
+            <h6>Defeitos de qualidade</h6>
+            <div class="s-def"><span class="c">Q1</span><span>Peça batida</span><span class="s-st"><i>−</i><i class="v">0</i><i>+</i></span></div>
+            <div class="s-def on"><span class="c">Q72</span><span>Pintura escorrida</span><span class="s-st"><i>−</i><i class="v">2</i><i>+</i></span></div>
+            <div class="s-def on"><span class="c">Q81</span><span>Pintura c/ impureza</span><span class="s-st"><i>−</i><i class="v">1</i><i>+</i></span></div>
+            <div class="s-def"><span class="c">Q94</span><span>Buraco na peça</span><span class="s-st"><i>−</i><i class="v">0</i><i>+</i></span></div>
+          </div>
+
+          <div class="s-card"><span class="mk">D</span>
+            <h6>Fotos (opcional) · Observação</h6>
+            <div class="s-row"><div class="s-in" style="justify-content:center;background:var(--brand);color:#fff;border-color:var(--brand)">Tirar foto</div><div class="s-in" style="justify-content:center;background:#fff;color:var(--brand);border-color:var(--brand)">Galeria</div></div>
+          </div>
+
+          <div class="s-bar" style="position:relative"><span class="mk">E</span>
+            <div style="display:flex;gap:3mm"><div><small>Peças ruins</small><b style="color:var(--bad)">3</b></div><div><small>Refugo</small><b>2,0%</b></div></div>
+            <div class="s-btn">Registrar lançamento</div>
+          </div>
+        </div></div>
+
+        <div class="call">
+          <div class="ci"><span class="n">A</span><div><b>Identificação</b>
+            <p><em>Setor:</em> escolha a sua máquina. <em>Operador:</em> o celular sugere os nomes do setor, mas aceita qualquer nome. <em>Data e semana</em> já vêm preenchidas. <em>Turno</em> é sugerido pelo horário (Dia das 6h às 18h): se estiver errado, toque no certo.</p></div></div>
+          <div class="ci"><span class="n">B</span><div><b>Produção</b>
+            <p>Escolha <em>Peça</em> se contou uma a uma, ou <em>Pilha</em> se contou por pilhas. Depois digite o total que passou no turno. Detalhes no verso.</p></div></div>
+          <div class="ci"><span class="n">C</span><div><b>Defeitos de qualidade</b>
+            <p>Use <em>+</em> e <em>−</em> (ou digite) a quantidade de peças de cada código encontrado. São os mesmos códigos Q do Diário de Produção. <em>Campo vazio conta como zero.</em></p></div></div>
+          <div class="ci"><span class="n">D</span><div><b>Fotos e observação</b>
+            <p>Opcional. Até <em>3 fotos</em> das peças com defeito, <em>só a peça, sem pessoas</em>. Na observação, escreva o que o controle precisa saber do turno.</p></div></div>
+          <div class="ci go"><span class="n">E</span><div><b>Conferir e registrar</b>
+            <p>A barra mostra <em>peças ruins</em> e <em>refugo</em> na hora. Conferiu? Toque em <em>Registrar lançamento</em> e só saia quando aparecer <em>“Lançamento registrado”</em> em verde.</p></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="lg"><b>1 lançamento por turno.</b> No fim do turno, um por setor.</div>
+      <div class="lg y"><b>Primeira vez?</b> O QR libera o celular. Nas próximas, é só abrir de novo.</div>
+      <div class="lg r"><b>Não lance duas vezes.</b> Errou? Avise o líder para corrigir.</div>
+    </div>
+  </main>
+
+  <footer><span>Apontamento Buy Off · Pintura</span><span>Continua no verso: <b>peça ou pilha, defeitos, envio e avisos →</b></span></footer>
+</section>
+
+<!-- ============ PÁGINA 2 ============ -->
+<section class="page p2">
+  <header style="align-items:center;padding-top:6mm;padding-bottom:5mm">
+    <div>
+      <div class="kicker">Ornare · Qualidade · Pintura</div>
+      <h1>Apontamento Buy Off · Detalhes</h1>
+    </div>
+    <div class="pill">Folha 2 / 2</div>
+  </header>
+
+  <main>
+    <div>
+      <h2>Peça ou pilha? <small>· escolha como você contou a produção</small></h2>
+      <div class="two">
+        <div class="unit">
+          <div class="top">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="1"/><path d="M3 11.5h18" opacity=".5"/></svg>
+            <div><b>PEÇA</b><small>contou uma a uma</small></div>
+          </div>
+          <ul>
+            <li>Digite <b>quantas peças</b> passaram no turno.</li>
+            <li>O formulário calcula o <b>refugo %</b> sozinho.</li>
+            <li>As peças ruins <b>não podem passar</b> da produção.</li>
+          </ul>
+        </div>
+        <div class="unit pilha">
+          <div class="top">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="15" width="18" height="4" rx=".8"/><rect x="3" y="10" width="18" height="4" rx=".8"/><rect x="3" y="5" width="18" height="4" rx=".8"/></svg>
+            <div><b>PILHA</b><small>contou por pilhas</small></div>
+          </div>
+          <ul>
+            <li>Digite <b>quantas pilhas</b> passaram no turno.</li>
+            <li>Os defeitos continuam <b>por peça</b>.</li>
+            <li>O refugo % <b>não é calculado</b> (fica “-”).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h2>Defeitos: só a quantidade <small>· exemplo com 150 peças</small></h2>
+      <div class="defbox">
+        <div class="dmock">
+          <div class="drow"><span class="c">Q1</span><span>Peça batida</span><span class="st"><i>−</i><i class="v">0</i><i>+</i></span></div>
+          <div class="drow on"><span class="c">Q72</span><span>Pintura escorrida</span><span class="st"><i>−</i><i class="v">2</i><i>+</i></span></div>
+          <div class="drow on"><span class="c">Q81</span><span>Pintura com impureza</span><span class="st"><i>−</i><i class="v">1</i><i>+</i></span></div>
+          <div class="drow"><span class="c">Q94</span><span>Buraco na peça</span><span class="st"><i>−</i><i class="v">0</i><i>+</i></span></div>
+          <div class="dtot"><div><small>Peças ruins</small><b class="bad">3</b></div><div><small>Refugo</small><b>2,0%</b></div></div>
+        </div>
+        <div class="dtxt">
+          <div class="it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Aparecem <b>só os códigos do seu setor</b>, iguais aos do Diário de Produção de papel.</span></div>
+          <div class="it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Informe <b>quantas peças</b> tiveram aquele defeito. O código usado fica destacado em azul.</span></div>
+          <div class="it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Sem defeito no turno? <b>Deixe tudo em zero</b> e registre mesmo assim.</span></div>
+          <div class="calc">Refugo = peças ruins ÷ produção<br><code>3 ÷ 150 = 2,0%</code></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h2>Fotos e envio</h2>
+      <div class="flow">
+        <div class="fl">
+          <div class="t">Fotos (opcional)</div>
+          <div class="fotos">
+            <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i>
+            <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i>
+            <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i>
+          </div>
+          <p><b style="color:var(--ink)">Até 3.</b> “Tirar foto” abre a câmera; “Galeria” pega as que já tirou. Só a peça, sem pessoas.</p>
+        </div>
+        <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+        <div class="fl">
+          <div class="t">Registrar</div>
+          <div class="mbtn">Registrar lançamento</div>
+          <p>Confira peças ruins e refugo na barra de baixo antes de tocar. Espere: com fotos, demora alguns segundos.</p>
+        </div>
+        <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+        <div class="fl" style="border:.5mm solid var(--ok2)">
+          <div class="t" style="color:var(--ok)">Pronto!</div>
+          <div class="mok"><b>Lançamento registrado</b>SPUTZZ · 04/12 · turno Dia</div>
+          <p>Viu o verde? Foi salvo. Para outro setor, toque em <b style="color:var(--ink)">Novo lançamento</b>.</p>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h2>Se aparecer na tela</h2>
+      <div class="alerts">
+        <div class="al w">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v4.5M12 17.5v.01"/></svg>
+          <div><q>Este setor já lançou nesta data e turno</q><p>Só é permitido <b>1 lançamento por setor, data e turno</b>. Se precisar corrigir, fale com a qualidade.</p></div>
+        </div>
+        <div class="al r">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>
+          <div><q>As peças ruins passam da produção total</q><p>Confira os números. <b>Se contou por pilha, troque para “Pilha”.</b></p></div>
+        </div>
+        <div class="al r">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><path d="M12 19v.01"/><path d="M3 3l18 18"/></svg>
+          <div><q>Não foi possível registrar agora</q><p>Sem internet ou sinal fraco. <b>Os dados continuam na tela:</b> espere um pouco e toque em Registrar de novo.</p></div>
+        </div>
+        <div class="al w">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 20h1"/></svg>
+          <div><q>Este aparelho não tem acesso…</q><p>O celular perdeu a liberação. <b>Leia o QR code ao lado de novo</b> e lance normalmente.</p></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="banner">
+    <div class="big">Quem aponta o defeito<br><span>CONSTRÓI A QUALIDADE.</span></div>
+    <div class="sm"><b>Lançou errado ou ficou em dúvida?</b> Avise o líder: a correção é feita na planilha, sem lançar de novo.</div>
+  </div>
+</section>
+</body></html>

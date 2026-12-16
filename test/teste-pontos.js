@@ -135,4 +135,15 @@ t('rankingPublico_: acha quem lançou pelo apelido, esconde dados internos, usa 
   assert.strictEqual(ctx.rankingPublico_('ana').ops[ctx.rankingPublico_('ana').eu].nome, 'Ana');
 });
 
+t('turno do operador: o mais lançado primeiro', function () {
+  var r = calc([
+    reg('2026-12-02', '2026-12-02 10:00', 'Gil'),
+    reg('2026-12-03', '2026-12-04 02:00', 'Gil', 'Noite'),
+    reg('2026-12-04', '2026-12-05 02:00', 'Gil', 'Noite'),
+    reg('2026-12-02', '2026-12-02 10:00', 'Hugo')
+  ]);
+  assert.strictEqual(op(r, 'Gil').turno, 'Noite / Dia');
+  assert.strictEqual(op(r, 'Hugo').turno, 'Dia');
+});
+
 console.log(n + ' testes passaram');

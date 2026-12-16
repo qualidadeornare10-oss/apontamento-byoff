@@ -1,391 +1,93 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <title>Rascunho do dia - Buy Off</title>
-<!-- Folha A4 para impressão. Gere o PDF com: Chrome > Imprimir > Salvar como PDF (A4, margens: nenhuma).
-     Uma página por setor, com os códigos do setor (mesma lista do app.js). -->
+<!-- Folha A4 em pé para impressão: duas metades iguais (uma por dia), separadas por linha de corte.
+     Cada metade tem as colunas dos 2 turnos (Dia / Noite).
+     Gere o PDF com: Chrome/Edge > Imprimir > Salvar como PDF (A4, margens: nenhuma).
+     Uma página por setor, com os códigos do setor (mesma lista do app.js) — edite a lista SETORES abaixo. -->
 <style>
 @page { size: A4; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: #fff; color: #111; font-family: Inter, Arial, sans-serif; }
-.page { width: 210mm; height: 297mm; page-break-after: always; break-after: page; padding: 11mm 13mm 9mm; display: flex; flex-direction: column; }
-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.2mm solid #111; padding-bottom: 2.6mm; }
-.kicker { font-size: 9pt; font-weight: 600; letter-spacing: .22em; color: #333; }
-h1 { font-size: 27pt; font-weight: 800; letter-spacing: -.01em; line-height: 1.05; margin-top: 1mm; }
-.inst { font-size: 8.6pt; text-align: right; line-height: 1.4; color: #222; }
-.campos { display: grid; grid-template-columns: 1.6fr 1.2fr .9fr 1fr; gap: 4mm; margin-top: 4mm; }
-.campo { border-bottom: .3mm solid #111; height: 12mm; display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 1.2mm; }
-.lbl { font-size: 7.6pt; font-weight: 600; color: #333; }
-.box { font-size: 9.5pt; }
-table { width: 100%; border-collapse: collapse; margin-top: 4mm; table-layout: fixed; }
-thead th { background: #111; color: #fff; font-size: 8pt; font-weight: 700; letter-spacing: .06em; text-align: left; padding: 2mm 3mm; }
-thead th.t { text-align: center; }
-col.c { width: 18mm; } col.d { width: 58mm; } col.t { width: 21mm; }
-tbody td { border: .25mm solid #111; height: 10.6mm; padding: 0 3mm; vertical-align: middle; }
-tbody td.c { font-size: 13.5pt; font-weight: 800; border-right: none; padding-right: 0; }
-tbody td.d { font-size: 9.6pt; font-weight: 500; line-height: 1.15; border-left: none; padding-left: 1mm; }
-.rodape { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; margin-top: 4mm; }
-.rodape .b, .obs .b { border: .3mm solid #111; margin-top: 1.4mm; }
-.rodape .b { height: 11mm; }
-.semprod { font-size: 10.5pt; font-weight: 600; align-self: end; height: 11mm; display: flex; align-items: center; line-height: 1.25; white-space: nowrap; }
-.setor { font-size: 12pt; font-weight: 800; white-space: nowrap; }
-.obs { margin-top: 3.5mm; flex: 1; display: flex; flex-direction: column; }
-.obs .b { flex: 1; }
+.page { width: 210mm; height: 297mm; page-break-after: always; break-after: page; display: flex; flex-direction: column; }
+.metade { height: 148.5mm; overflow: hidden; padding: 6mm 11mm 5mm; display: flex; flex-direction: column; }
+.corte { height: 0; border-top: .35mm dashed #777; position: relative; }
+.corte span { position: absolute; left: 6mm; top: -2.6mm; background: #fff; padding: 0 1.5mm; font-size: 9pt; color: #555; }
+header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: .9mm solid #111; padding-bottom: 1.5mm; }
+.kicker { font-size: 7.5pt; font-weight: 600; letter-spacing: .22em; color: #333; }
+h1 { font-size: 17pt; font-weight: 800; line-height: 1.05; margin-top: .5mm; }
+h1 .setor { margin-left: 3mm; padding: .3mm 2.5mm; border: .5mm solid #111; font-size: 12.5pt; vertical-align: middle; }
+.data { font-size: 10pt; font-weight: 700; white-space: nowrap; }
+.data span { font-weight: 400; }
+table { width: 100%; border-collapse: collapse; margin-top: 2mm; table-layout: fixed; }
+col.c { width: 14mm; } col.d { width: 52mm; }
+th, td { border: .25mm solid #111; }
+thead th { background: #111; color: #fff; font-size: 8.5pt; font-weight: 700; letter-spacing: .06em; padding: 1.2mm 2mm; text-align: center; }
+thead th.l { text-align: left; }
+tr.op td { height: 7mm; font-size: 7pt; font-weight: 600; color: #333; vertical-align: top; padding: .7mm 1.5mm; }
+tr.op td.lbl { vertical-align: middle; }
+tbody td { height: var(--rh, 7mm); padding: 0 1.5mm; vertical-align: middle; }
+tbody td.c { font-size: 10.5pt; font-weight: 800; border-right: none; padding-left: 2mm; }
+tbody td.d { font-size: 8.2pt; font-weight: 500; line-height: 1.1; border-left: none; padding-left: .5mm; }
+tbody tr:nth-child(even) td { background: #f4f4f4; }
+tfoot td { height: 6.8mm; font-size: 7.4pt; font-weight: 700; padding: 0 2mm; }
+tfoot td.r { text-align: right; }
+tfoot td.chk { font-size: 8.4pt; font-weight: 600; text-align: center; }
+.sn { border-left: .7mm solid #111 !important; }
+.lbl { font-size: 7pt; font-weight: 600; color: #333; }
 </style></head>
 <body>
-<div class="page">
+<script>
+// Mesma lista do app.js (um setor por página).
+const SETORES = [
+  ['TAGLIABUE', [['Q1','Peça batida'],['Q72','Pintura escorrida'],['Q86','Falta calafetação Paris'],['Q94','Buraco na peça'],['Q95','Preparação incorreta'],['Q99','Bordo descolado'],['Q118','Falta de bordo'],['Q120','Bordo aberto'],['Q126','Bordo quebrado'],['Q147','Falta de identificação (etiqueta)'],['Q156','Peça batida do retrabalho'],['Q157','Peça do retrabalho sem identificação'],['Q170','Limpeza da esteira Sputzza']]],
+  ['IBOTIC', [['Q1','Peça batida'],['Q72','Pintura escorrida'],['Q73','Peça na cor errada'],['Q81','Pintura com impureza'],['Q88','Marca de cola da lixa na peça'],['Q94','Buraco na peça'],['Q95','Preparação incorreta'],['Q120','Bordo aberto'],['Q147','Falta de identificação (etiqueta)'],['Q179','Etiqueta colocada do lado errado']]],
+  ['POLIMENTO', [['Q1','Peça batida'],['Q72','Pintura escorrida'],['Q73','Peça na cor errada'],['Q74','Peça fora de tonalidade'],['Q76','Peça sem pintura'],['Q77','Empapelamento incorreto'],['Q79','Pintura manchada'],['Q80','Pintura desplacando'],['Q81','Pintura com impureza'],['Q94','Buraco na peça'],['Q95','Preparação incorreta'],['Q99','Bordo descolado']]],
+  ['UV 1', [['Q1','Peça batida'],['Q65','Bordo madeirado não quebrado a quina'],['Q66','Falta pintar o vão padrão'],['Q79','Pintura manchada'],['Q81','Pintura com impureza'],['Q88','Marca de cola da lixa na peça'],['Q92','Pintura áspera'],['Q94','Buraco na peça'],['Q95','Preparação incorreta'],['Q96','Pintura com falha'],['Q99','Bordo descolado'],['Q147','Falta de identificação (etiqueta)'],['Q201','Risco na peça'],['Q202','Marca da etiqueta na peça'],['Q206','Marca do rolo'],['Q207','Peça queimada']]],
+  ['UV 2', [['Q1','Peça batida'],['Q79','Pintura manchada'],['Q80','Pintura desplacando'],['Q81','Pintura com impureza'],['Q87','Cola da etiqueta'],['Q88','Marca de cola da lixa na peça'],['Q94','Buraco na peça'],['Q95','Preparação incorreta'],['Q99','Bordo descolado'],['Q109','Medida errada (espessura / tamanho)'],['Q111','Usinagem serrilhada'],['Q126','Bordo quebrado'],['Q147','Falta de identificação (etiqueta)'],['Q154','Peça na pilha errada (outro acabamento)']]],
+  ['ASPERSUL', [['Q1','Peça batida'],['Q73','Peça na cor errada'],['Q77','Empapelamento incorreto'],['Q88','Marca de cola da lixa na peça'],['Q94','Buraco na peça'],['Q95','Preparação incorreta'],['Q99','Bordo descolado'],['Q147','Falta de identificação (etiqueta)'],['Q177','Excesso de massa']]],
+  ['ASPERSUL PRIMER', [['Q1','Peça batida'],['Q94','Buraco na peça'],['Q95','Preparação incorreta'],['Q96','Pintura com falha'],['Q99','Bordo descolado'],['Q147','Falta de identificação (etiqueta)'],['Q166','Montagem da pilha errada'],['Q201','Risco na peça'],['Q202','Marca da etiqueta na peça']]],
+  ['LIXAÇÃO COLORIDO', [['Q1','Peça batida'],['Q72','Pintura escorrida'],['Q86','Falta calafetação Paris'],['Q94','Buraco na peça'],['Q95','Preparação incorreta'],['Q99','Bordo descolado'],['Q118','Falta de bordo'],['Q120','Bordo aberto'],['Q126','Bordo quebrado'],['Q147','Falta de identificação (etiqueta)'],['Q156','Peça batida do retrabalho'],['Q157','Peça do retrabalho sem identificação'],['Q170','Limpeza da esteira Sputzza']]],
+  ['LIXAÇÃO MADEIRADO', [['Q1','Peça batida'],['Q74','Peça fora de tonalidade'],['Q86','Falta calafetação Paris'],['Q88','Marca de cola da lixa na peça'],['Q94','Buraco na peça'],['Q95','Preparação incorreta'],['Q99','Bordo descolado'],['Q118','Falta de bordo'],['Q120','Bordo aberto'],['Q126','Bordo quebrado'],['Q147','Falta de identificação (etiqueta)']]],
+  ['SPUTZZA', [['Q1','Peça batida'],['Q72','Pintura escorrida'],['Q73','Peça na cor errada'],['Q81','Pintura com impureza'],['Q88','Marca de cola da lixa na peça'],['Q94','Buraco na peça'],['Q95','Preparação incorreta'],['Q120','Bordo aberto'],['Q179','Etiqueta colocada do lado errado']]],
+];
+
+const turnos = (fn) => [0, 1].map(fn).join('');
+const sep = i => (i ? ' sn' : '');
+const linha = (rotulo, conteudo = '', cls = '') =>
+  `<tr><td class="r" colspan="2">${rotulo}</td>${turnos(i => `<td class="${cls}${sep(i)}">${conteudo}</td>`)}</tr>`;
+
+function metade(setor, codigos) {
+  return `<div class="metade">
   <header>
-    <div><div class="kicker">BUY OFF · PINTURA</div><h1>Rascunho do dia</h1></div>
-    <div class="inst">Marque um traço a cada defeito.<br>No fim do expediente, lance os<br>totais no sistema.</div>
+    <div><div class="kicker">BUY OFF · PINTURA · UM TRAÇO POR PEÇA</div><h1>Rascunho do dia<span class="setor">${setor}</span></h1></div>
+    <div class="data">DATA: <span>_____ / _____ / ________</span></div>
   </header>
-  <div class="campos">
-    <div class="campo"><span class="lbl">OPERADOR</span></div>
-    <div class="campo"><span class="lbl">SETOR</span><span class="setor">TAGLIABUE</span></div>
-    <div class="campo"><span class="lbl">DATA</span></div>
-    <div class="campo"><span class="lbl">TURNO</span><span class="box">☐ Dia &nbsp;&nbsp;☐ Noite</span></div>
-  </div>
   <table>
-    <colgroup><col class="c"><col class="d"><col><col class="t"></colgroup>
-    <thead><tr><th>CÓDIGO</th><th>DEFEITO</th><th>MARCAÇÕES (um traço por peça)</th><th class="t">TOTAL</th></tr></thead>
+    <colgroup><col class="c"><col class="d"><col><col></colgroup>
+    <thead>
+      <tr><th class="l" colspan="2">CÓDIGO / DEFEITO</th><th>TURNO DIA</th><th class="sn">TURNO NOITE</th></tr>
+      <tr class="op"><td colspan="2" class="lbl">OPERADOR</td>${turnos(i => `<td class="${sep(i)}"></td>`)}</tr>
+    </thead>
     <tbody>
-      <tr><td class="c">Q1</td><td class="d">Peça batida</td><td></td><td></td></tr>
-      <tr><td class="c">Q72</td><td class="d">Pintura escorrida</td><td></td><td></td></tr>
-      <tr><td class="c">Q86</td><td class="d">Falta calafetação Paris</td><td></td><td></td></tr>
-      <tr><td class="c">Q94</td><td class="d">Buraco na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q95</td><td class="d">Preparação incorreta</td><td></td><td></td></tr>
-      <tr><td class="c">Q99</td><td class="d">Bordo descolado</td><td></td><td></td></tr>
-      <tr><td class="c">Q118</td><td class="d">Falta de bordo</td><td></td><td></td></tr>
-      <tr><td class="c">Q120</td><td class="d">Bordo aberto</td><td></td><td></td></tr>
-      <tr><td class="c">Q126</td><td class="d">Bordo quebrado</td><td></td><td></td></tr>
-      <tr><td class="c">Q147</td><td class="d">Falta de identificação (etiqueta)</td><td></td><td></td></tr>
-      <tr><td class="c">Q156</td><td class="d">Peça batida do retrabalho</td><td></td><td></td></tr>
-      <tr><td class="c">Q157</td><td class="d">Peça do retrabalho sem identificação</td><td></td><td></td></tr>
-      <tr><td class="c">Q170</td><td class="d">Limpeza da esteira Sputzza</td><td></td><td></td></tr>
+${codigos.map(([c, d]) => `      <tr><td class="c">${c}</td><td class="d">${d}</td>${turnos(i => `<td class="${sep(i)}"></td>`)}</tr>`).join('\n')}
     </tbody>
+    <tfoot>
+      ${linha('PRODUÇÃO DO TURNO')}
+      ${linha('TOTAL DE PEÇAS RUINS')}
+      ${linha('CONTEI POR', '☐ Peça &nbsp;&nbsp;&nbsp; ☐ Pilha', 'chk')}
+    </tfoot>
   </table>
-  <div class="rodape">
-    <div><span class="lbl">PRODUÇÃO DO DIA</span><div class="b"></div></div>
-    <div class="semprod">Contei por: &nbsp;☐ Peça &nbsp;&nbsp;☐ Pilha</div>
-    <div><span class="lbl">TOTAL DE PEÇAS RUINS</span><div class="b"></div></div>
-  </div>
-  <div class="obs"><span class="lbl">OBSERVAÇÕES</span><div class="b"></div></div>
-</div>
-<div class="page">
-  <header>
-    <div><div class="kicker">BUY OFF · PINTURA</div><h1>Rascunho do dia</h1></div>
-    <div class="inst">Marque um traço a cada defeito.<br>No fim do expediente, lance os<br>totais no sistema.</div>
-  </header>
-  <div class="campos">
-    <div class="campo"><span class="lbl">OPERADOR</span></div>
-    <div class="campo"><span class="lbl">SETOR</span><span class="setor">IBOTIC</span></div>
-    <div class="campo"><span class="lbl">DATA</span></div>
-    <div class="campo"><span class="lbl">TURNO</span><span class="box">☐ Dia &nbsp;&nbsp;☐ Noite</span></div>
-  </div>
-  <table>
-    <colgroup><col class="c"><col class="d"><col><col class="t"></colgroup>
-    <thead><tr><th>CÓDIGO</th><th>DEFEITO</th><th>MARCAÇÕES (um traço por peça)</th><th class="t">TOTAL</th></tr></thead>
-    <tbody>
-      <tr><td class="c">Q1</td><td class="d">Peça batida</td><td></td><td></td></tr>
-      <tr><td class="c">Q72</td><td class="d">Pintura escorrida</td><td></td><td></td></tr>
-      <tr><td class="c">Q73</td><td class="d">Peça na cor errada</td><td></td><td></td></tr>
-      <tr><td class="c">Q81</td><td class="d">Pintura com impureza</td><td></td><td></td></tr>
-      <tr><td class="c">Q88</td><td class="d">Marca de cola da lixa na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q94</td><td class="d">Buraco na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q95</td><td class="d">Preparação incorreta</td><td></td><td></td></tr>
-      <tr><td class="c">Q120</td><td class="d">Bordo aberto</td><td></td><td></td></tr>
-      <tr><td class="c">Q147</td><td class="d">Falta de identificação (etiqueta)</td><td></td><td></td></tr>
-      <tr><td class="c">Q179</td><td class="d">Etiqueta colocada do lado errado</td><td></td><td></td></tr>
-    </tbody>
-  </table>
-  <div class="rodape">
-    <div><span class="lbl">PRODUÇÃO DO DIA</span><div class="b"></div></div>
-    <div class="semprod">Contei por: &nbsp;☐ Peça &nbsp;&nbsp;☐ Pilha</div>
-    <div><span class="lbl">TOTAL DE PEÇAS RUINS</span><div class="b"></div></div>
-  </div>
-  <div class="obs"><span class="lbl">OBSERVAÇÕES</span><div class="b"></div></div>
-</div>
-<div class="page">
-  <header>
-    <div><div class="kicker">BUY OFF · PINTURA</div><h1>Rascunho do dia</h1></div>
-    <div class="inst">Marque um traço a cada defeito.<br>No fim do expediente, lance os<br>totais no sistema.</div>
-  </header>
-  <div class="campos">
-    <div class="campo"><span class="lbl">OPERADOR</span></div>
-    <div class="campo"><span class="lbl">SETOR</span><span class="setor">POLIMENTO</span></div>
-    <div class="campo"><span class="lbl">DATA</span></div>
-    <div class="campo"><span class="lbl">TURNO</span><span class="box">☐ Dia &nbsp;&nbsp;☐ Noite</span></div>
-  </div>
-  <table>
-    <colgroup><col class="c"><col class="d"><col><col class="t"></colgroup>
-    <thead><tr><th>CÓDIGO</th><th>DEFEITO</th><th>MARCAÇÕES (um traço por peça)</th><th class="t">TOTAL</th></tr></thead>
-    <tbody>
-      <tr><td class="c">Q1</td><td class="d">Peça batida</td><td></td><td></td></tr>
-      <tr><td class="c">Q72</td><td class="d">Pintura escorrida</td><td></td><td></td></tr>
-      <tr><td class="c">Q73</td><td class="d">Peça na cor errada</td><td></td><td></td></tr>
-      <tr><td class="c">Q74</td><td class="d">Peça fora de tonalidade</td><td></td><td></td></tr>
-      <tr><td class="c">Q76</td><td class="d">Peça sem pintura</td><td></td><td></td></tr>
-      <tr><td class="c">Q77</td><td class="d">Empapelamento incorreto</td><td></td><td></td></tr>
-      <tr><td class="c">Q79</td><td class="d">Pintura manchada</td><td></td><td></td></tr>
-      <tr><td class="c">Q80</td><td class="d">Pintura desplacando</td><td></td><td></td></tr>
-      <tr><td class="c">Q81</td><td class="d">Pintura com impureza</td><td></td><td></td></tr>
-      <tr><td class="c">Q94</td><td class="d">Buraco na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q95</td><td class="d">Preparação incorreta</td><td></td><td></td></tr>
-      <tr><td class="c">Q99</td><td class="d">Bordo descolado</td><td></td><td></td></tr>
-    </tbody>
-  </table>
-  <div class="rodape">
-    <div><span class="lbl">PRODUÇÃO DO DIA</span><div class="b"></div></div>
-    <div class="semprod">Contei por: &nbsp;☐ Peça &nbsp;&nbsp;☐ Pilha</div>
-    <div><span class="lbl">TOTAL DE PEÇAS RUINS</span><div class="b"></div></div>
-  </div>
-  <div class="obs"><span class="lbl">OBSERVAÇÕES</span><div class="b"></div></div>
-</div>
-<div class="page">
-  <header>
-    <div><div class="kicker">BUY OFF · PINTURA</div><h1>Rascunho do dia</h1></div>
-    <div class="inst">Marque um traço a cada defeito.<br>No fim do expediente, lance os<br>totais no sistema.</div>
-  </header>
-  <div class="campos">
-    <div class="campo"><span class="lbl">OPERADOR</span></div>
-    <div class="campo"><span class="lbl">SETOR</span><span class="setor">UV 1</span></div>
-    <div class="campo"><span class="lbl">DATA</span></div>
-    <div class="campo"><span class="lbl">TURNO</span><span class="box">☐ Dia &nbsp;&nbsp;☐ Noite</span></div>
-  </div>
-  <table>
-    <colgroup><col class="c"><col class="d"><col><col class="t"></colgroup>
-    <thead><tr><th>CÓDIGO</th><th>DEFEITO</th><th>MARCAÇÕES (um traço por peça)</th><th class="t">TOTAL</th></tr></thead>
-    <tbody>
-      <tr><td class="c">Q1</td><td class="d">Peça batida</td><td></td><td></td></tr>
-      <tr><td class="c">Q65</td><td class="d">Bordo madeirado não quebrado a quina</td><td></td><td></td></tr>
-      <tr><td class="c">Q66</td><td class="d">Falta pintar o vão padrão</td><td></td><td></td></tr>
-      <tr><td class="c">Q79</td><td class="d">Pintura manchada</td><td></td><td></td></tr>
-      <tr><td class="c">Q81</td><td class="d">Pintura com impureza</td><td></td><td></td></tr>
-      <tr><td class="c">Q88</td><td class="d">Marca de cola da lixa na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q92</td><td class="d">Pintura áspera</td><td></td><td></td></tr>
-      <tr><td class="c">Q94</td><td class="d">Buraco na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q95</td><td class="d">Preparação incorreta</td><td></td><td></td></tr>
-      <tr><td class="c">Q96</td><td class="d">Pintura com falha</td><td></td><td></td></tr>
-      <tr><td class="c">Q99</td><td class="d">Bordo descolado</td><td></td><td></td></tr>
-      <tr><td class="c">Q147</td><td class="d">Falta de identificação (etiqueta)</td><td></td><td></td></tr>
-      <tr><td class="c">Q201</td><td class="d">Risco na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q202</td><td class="d">Marca da etiqueta na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q206</td><td class="d">Marca do rolo</td><td></td><td></td></tr>
-      <tr><td class="c">Q207</td><td class="d">Peça queimada</td><td></td><td></td></tr>
-    </tbody>
-  </table>
-  <div class="rodape">
-    <div><span class="lbl">PRODUÇÃO DO DIA</span><div class="b"></div></div>
-    <div class="semprod">Contei por: &nbsp;☐ Peça &nbsp;&nbsp;☐ Pilha</div>
-    <div><span class="lbl">TOTAL DE PEÇAS RUINS</span><div class="b"></div></div>
-  </div>
-  <div class="obs"><span class="lbl">OBSERVAÇÕES</span><div class="b"></div></div>
-</div>
-<div class="page">
-  <header>
-    <div><div class="kicker">BUY OFF · PINTURA</div><h1>Rascunho do dia</h1></div>
-    <div class="inst">Marque um traço a cada defeito.<br>No fim do expediente, lance os<br>totais no sistema.</div>
-  </header>
-  <div class="campos">
-    <div class="campo"><span class="lbl">OPERADOR</span></div>
-    <div class="campo"><span class="lbl">SETOR</span><span class="setor">UV 2</span></div>
-    <div class="campo"><span class="lbl">DATA</span></div>
-    <div class="campo"><span class="lbl">TURNO</span><span class="box">☐ Dia &nbsp;&nbsp;☐ Noite</span></div>
-  </div>
-  <table>
-    <colgroup><col class="c"><col class="d"><col><col class="t"></colgroup>
-    <thead><tr><th>CÓDIGO</th><th>DEFEITO</th><th>MARCAÇÕES (um traço por peça)</th><th class="t">TOTAL</th></tr></thead>
-    <tbody>
-      <tr><td class="c">Q1</td><td class="d">Peça batida</td><td></td><td></td></tr>
-      <tr><td class="c">Q79</td><td class="d">Pintura manchada</td><td></td><td></td></tr>
-      <tr><td class="c">Q80</td><td class="d">Pintura desplacando</td><td></td><td></td></tr>
-      <tr><td class="c">Q81</td><td class="d">Pintura com impureza</td><td></td><td></td></tr>
-      <tr><td class="c">Q87</td><td class="d">Cola da etiqueta</td><td></td><td></td></tr>
-      <tr><td class="c">Q88</td><td class="d">Marca de cola da lixa na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q94</td><td class="d">Buraco na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q95</td><td class="d">Preparação incorreta</td><td></td><td></td></tr>
-      <tr><td class="c">Q99</td><td class="d">Bordo descolado</td><td></td><td></td></tr>
-      <tr><td class="c">Q109</td><td class="d">Medida errada (espessura / tamanho)</td><td></td><td></td></tr>
-      <tr><td class="c">Q111</td><td class="d">Usinagem serrilhada</td><td></td><td></td></tr>
-      <tr><td class="c">Q126</td><td class="d">Bordo quebrado</td><td></td><td></td></tr>
-      <tr><td class="c">Q147</td><td class="d">Falta de identificação (etiqueta)</td><td></td><td></td></tr>
-      <tr><td class="c">Q154</td><td class="d">Peça na pilha errada (outro acabamento)</td><td></td><td></td></tr>
-    </tbody>
-  </table>
-  <div class="rodape">
-    <div><span class="lbl">PRODUÇÃO DO DIA</span><div class="b"></div></div>
-    <div class="semprod">Contei por: &nbsp;☐ Peça &nbsp;&nbsp;☐ Pilha</div>
-    <div><span class="lbl">TOTAL DE PEÇAS RUINS</span><div class="b"></div></div>
-  </div>
-  <div class="obs"><span class="lbl">OBSERVAÇÕES</span><div class="b"></div></div>
-</div>
-<div class="page">
-  <header>
-    <div><div class="kicker">BUY OFF · PINTURA</div><h1>Rascunho do dia</h1></div>
-    <div class="inst">Marque um traço a cada defeito.<br>No fim do expediente, lance os<br>totais no sistema.</div>
-  </header>
-  <div class="campos">
-    <div class="campo"><span class="lbl">OPERADOR</span></div>
-    <div class="campo"><span class="lbl">SETOR</span><span class="setor">ASPERSUL</span></div>
-    <div class="campo"><span class="lbl">DATA</span></div>
-    <div class="campo"><span class="lbl">TURNO</span><span class="box">☐ Dia &nbsp;&nbsp;☐ Noite</span></div>
-  </div>
-  <table>
-    <colgroup><col class="c"><col class="d"><col><col class="t"></colgroup>
-    <thead><tr><th>CÓDIGO</th><th>DEFEITO</th><th>MARCAÇÕES (um traço por peça)</th><th class="t">TOTAL</th></tr></thead>
-    <tbody>
-      <tr><td class="c">Q1</td><td class="d">Peça batida</td><td></td><td></td></tr>
-      <tr><td class="c">Q73</td><td class="d">Peça na cor errada</td><td></td><td></td></tr>
-      <tr><td class="c">Q77</td><td class="d">Empapelamento incorreto</td><td></td><td></td></tr>
-      <tr><td class="c">Q88</td><td class="d">Marca de cola da lixa na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q94</td><td class="d">Buraco na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q95</td><td class="d">Preparação incorreta</td><td></td><td></td></tr>
-      <tr><td class="c">Q99</td><td class="d">Bordo descolado</td><td></td><td></td></tr>
-      <tr><td class="c">Q147</td><td class="d">Falta de identificação (etiqueta)</td><td></td><td></td></tr>
-      <tr><td class="c">Q177</td><td class="d">Excesso de massa</td><td></td><td></td></tr>
-    </tbody>
-  </table>
-  <div class="rodape">
-    <div><span class="lbl">PRODUÇÃO DO DIA</span><div class="b"></div></div>
-    <div class="semprod">Contei por: &nbsp;☐ Peça &nbsp;&nbsp;☐ Pilha</div>
-    <div><span class="lbl">TOTAL DE PEÇAS RUINS</span><div class="b"></div></div>
-  </div>
-  <div class="obs"><span class="lbl">OBSERVAÇÕES</span><div class="b"></div></div>
-</div>
-<div class="page">
-  <header>
-    <div><div class="kicker">BUY OFF · PINTURA</div><h1>Rascunho do dia</h1></div>
-    <div class="inst">Marque um traço a cada defeito.<br>No fim do expediente, lance os<br>totais no sistema.</div>
-  </header>
-  <div class="campos">
-    <div class="campo"><span class="lbl">OPERADOR</span></div>
-    <div class="campo"><span class="lbl">SETOR</span><span class="setor">ASPERSUL PRIMER</span></div>
-    <div class="campo"><span class="lbl">DATA</span></div>
-    <div class="campo"><span class="lbl">TURNO</span><span class="box">☐ Dia &nbsp;&nbsp;☐ Noite</span></div>
-  </div>
-  <table>
-    <colgroup><col class="c"><col class="d"><col><col class="t"></colgroup>
-    <thead><tr><th>CÓDIGO</th><th>DEFEITO</th><th>MARCAÇÕES (um traço por peça)</th><th class="t">TOTAL</th></tr></thead>
-    <tbody>
-      <tr><td class="c">Q1</td><td class="d">Peça batida</td><td></td><td></td></tr>
-      <tr><td class="c">Q94</td><td class="d">Buraco na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q95</td><td class="d">Preparação incorreta</td><td></td><td></td></tr>
-      <tr><td class="c">Q96</td><td class="d">Pintura com falha</td><td></td><td></td></tr>
-      <tr><td class="c">Q99</td><td class="d">Bordo descolado</td><td></td><td></td></tr>
-      <tr><td class="c">Q147</td><td class="d">Falta de identificação (etiqueta)</td><td></td><td></td></tr>
-      <tr><td class="c">Q166</td><td class="d">Montagem da pilha errada</td><td></td><td></td></tr>
-      <tr><td class="c">Q201</td><td class="d">Risco na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q202</td><td class="d">Marca da etiqueta na peça</td><td></td><td></td></tr>
-    </tbody>
-  </table>
-  <div class="rodape">
-    <div><span class="lbl">PRODUÇÃO DO DIA</span><div class="b"></div></div>
-    <div class="semprod">Contei por: &nbsp;☐ Peça &nbsp;&nbsp;☐ Pilha</div>
-    <div><span class="lbl">TOTAL DE PEÇAS RUINS</span><div class="b"></div></div>
-  </div>
-  <div class="obs"><span class="lbl">OBSERVAÇÕES</span><div class="b"></div></div>
-</div>
-<div class="page">
-  <header>
-    <div><div class="kicker">BUY OFF · PINTURA</div><h1>Rascunho do dia</h1></div>
-    <div class="inst">Marque um traço a cada defeito.<br>No fim do expediente, lance os<br>totais no sistema.</div>
-  </header>
-  <div class="campos">
-    <div class="campo"><span class="lbl">OPERADOR</span></div>
-    <div class="campo"><span class="lbl">SETOR</span><span class="setor">LIXAÇÃO COLORIDO</span></div>
-    <div class="campo"><span class="lbl">DATA</span></div>
-    <div class="campo"><span class="lbl">TURNO</span><span class="box">☐ Dia &nbsp;&nbsp;☐ Noite</span></div>
-  </div>
-  <table>
-    <colgroup><col class="c"><col class="d"><col><col class="t"></colgroup>
-    <thead><tr><th>CÓDIGO</th><th>DEFEITO</th><th>MARCAÇÕES (um traço por peça)</th><th class="t">TOTAL</th></tr></thead>
-    <tbody>
-      <tr><td class="c">Q1</td><td class="d">Peça batida</td><td></td><td></td></tr>
-      <tr><td class="c">Q72</td><td class="d">Pintura escorrida</td><td></td><td></td></tr>
-      <tr><td class="c">Q86</td><td class="d">Falta calafetação Paris</td><td></td><td></td></tr>
-      <tr><td class="c">Q94</td><td class="d">Buraco na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q95</td><td class="d">Preparação incorreta</td><td></td><td></td></tr>
-      <tr><td class="c">Q99</td><td class="d">Bordo descolado</td><td></td><td></td></tr>
-      <tr><td class="c">Q118</td><td class="d">Falta de bordo</td><td></td><td></td></tr>
-      <tr><td class="c">Q120</td><td class="d">Bordo aberto</td><td></td><td></td></tr>
-      <tr><td class="c">Q126</td><td class="d">Bordo quebrado</td><td></td><td></td></tr>
-      <tr><td class="c">Q147</td><td class="d">Falta de identificação (etiqueta)</td><td></td><td></td></tr>
-      <tr><td class="c">Q156</td><td class="d">Peça batida do retrabalho</td><td></td><td></td></tr>
-      <tr><td class="c">Q157</td><td class="d">Peça do retrabalho sem identificação</td><td></td><td></td></tr>
-      <tr><td class="c">Q170</td><td class="d">Limpeza da esteira Sputzza</td><td></td><td></td></tr>
-    </tbody>
-  </table>
-  <div class="rodape">
-    <div><span class="lbl">PRODUÇÃO DO DIA</span><div class="b"></div></div>
-    <div class="semprod">Contei por: &nbsp;☐ Peça &nbsp;&nbsp;☐ Pilha</div>
-    <div><span class="lbl">TOTAL DE PEÇAS RUINS</span><div class="b"></div></div>
-  </div>
-  <div class="obs"><span class="lbl">OBSERVAÇÕES</span><div class="b"></div></div>
-</div>
-<div class="page">
-  <header>
-    <div><div class="kicker">BUY OFF · PINTURA</div><h1>Rascunho do dia</h1></div>
-    <div class="inst">Marque um traço a cada defeito.<br>No fim do expediente, lance os<br>totais no sistema.</div>
-  </header>
-  <div class="campos">
-    <div class="campo"><span class="lbl">OPERADOR</span></div>
-    <div class="campo"><span class="lbl">SETOR</span><span class="setor">LIXAÇÃO MADEIRADO</span></div>
-    <div class="campo"><span class="lbl">DATA</span></div>
-    <div class="campo"><span class="lbl">TURNO</span><span class="box">☐ Dia &nbsp;&nbsp;☐ Noite</span></div>
-  </div>
-  <table>
-    <colgroup><col class="c"><col class="d"><col><col class="t"></colgroup>
-    <thead><tr><th>CÓDIGO</th><th>DEFEITO</th><th>MARCAÇÕES (um traço por peça)</th><th class="t">TOTAL</th></tr></thead>
-    <tbody>
-      <tr><td class="c">Q1</td><td class="d">Peça batida</td><td></td><td></td></tr>
-      <tr><td class="c">Q74</td><td class="d">Peça fora de tonalidade</td><td></td><td></td></tr>
-      <tr><td class="c">Q86</td><td class="d">Falta calafetação Paris</td><td></td><td></td></tr>
-      <tr><td class="c">Q88</td><td class="d">Marca de cola da lixa na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q94</td><td class="d">Buraco na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q95</td><td class="d">Preparação incorreta</td><td></td><td></td></tr>
-      <tr><td class="c">Q99</td><td class="d">Bordo descolado</td><td></td><td></td></tr>
-      <tr><td class="c">Q118</td><td class="d">Falta de bordo</td><td></td><td></td></tr>
-      <tr><td class="c">Q120</td><td class="d">Bordo aberto</td><td></td><td></td></tr>
-      <tr><td class="c">Q126</td><td class="d">Bordo quebrado</td><td></td><td></td></tr>
-      <tr><td class="c">Q147</td><td class="d">Falta de identificação (etiqueta)</td><td></td><td></td></tr>
-    </tbody>
-  </table>
-  <div class="rodape">
-    <div><span class="lbl">PRODUÇÃO DO DIA</span><div class="b"></div></div>
-    <div class="semprod">Contei por: &nbsp;☐ Peça &nbsp;&nbsp;☐ Pilha</div>
-    <div><span class="lbl">TOTAL DE PEÇAS RUINS</span><div class="b"></div></div>
-  </div>
-  <div class="obs"><span class="lbl">OBSERVAÇÕES</span><div class="b"></div></div>
-</div>
-<div class="page">
-  <header>
-    <div><div class="kicker">BUY OFF · PINTURA</div><h1>Rascunho do dia</h1></div>
-    <div class="inst">Marque um traço a cada defeito.<br>No fim do expediente, lance os<br>totais no sistema.</div>
-  </header>
-  <div class="campos">
-    <div class="campo"><span class="lbl">OPERADOR</span></div>
-    <div class="campo"><span class="lbl">SETOR</span><span class="setor">SPUTZZA</span></div>
-    <div class="campo"><span class="lbl">DATA</span></div>
-    <div class="campo"><span class="lbl">TURNO</span><span class="box">☐ Dia &nbsp;&nbsp;☐ Noite</span></div>
-  </div>
-  <table>
-    <colgroup><col class="c"><col class="d"><col><col class="t"></colgroup>
-    <thead><tr><th>CÓDIGO</th><th>DEFEITO</th><th>MARCAÇÕES (um traço por peça)</th><th class="t">TOTAL</th></tr></thead>
-    <tbody>
-      <tr><td class="c">Q1</td><td class="d">Peça batida</td><td></td><td></td></tr>
-      <tr><td class="c">Q72</td><td class="d">Pintura escorrida</td><td></td><td></td></tr>
-      <tr><td class="c">Q73</td><td class="d">Peça na cor errada</td><td></td><td></td></tr>
-      <tr><td class="c">Q81</td><td class="d">Pintura com impureza</td><td></td><td></td></tr>
-      <tr><td class="c">Q88</td><td class="d">Marca de cola da lixa na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q94</td><td class="d">Buraco na peça</td><td></td><td></td></tr>
-      <tr><td class="c">Q95</td><td class="d">Preparação incorreta</td><td></td><td></td></tr>
-      <tr><td class="c">Q120</td><td class="d">Bordo aberto</td><td></td><td></td></tr>
-      <tr><td class="c">Q179</td><td class="d">Etiqueta colocada do lado errado</td><td></td><td></td></tr>
-    </tbody>
-  </table>
-  <div class="rodape">
-    <div><span class="lbl">PRODUÇÃO DO DIA</span><div class="b"></div></div>
-    <div class="semprod">Contei por: &nbsp;☐ Peça &nbsp;&nbsp;☐ Pilha</div>
-    <div><span class="lbl">TOTAL DE PEÇAS RUINS</span><div class="b"></div></div>
-  </div>
-  <div class="obs"><span class="lbl">OBSERVAÇÕES</span><div class="b"></div></div>
-</div>
+</div>`;
+}
+
+let html = '';
+for (const [setor, codigos] of SETORES) {
+  // altura da linha: preenche a metade da folha sem estourar (16 códigos = 5,5 mm)
+  const rh = Math.min(8.5, 88 / codigos.length).toFixed(2);
+  html += `<div class="page" style="--rh:${rh}mm">${metade(setor, codigos)}
+  <div class="corte"><span>✂ corte aqui</span></div>${metade(setor, codigos)}</div>`;
+}
+document.write(html);
+</script>
 </body></html>
