@@ -9,7 +9,9 @@
  *     (Executar como: Eu | Quem pode acessar: Qualquer pessoa).
  *
  * Segurança:
- *  - Toda gravação exige a CHAVE_LANCAMENTO; toda leitura exige a CHAVE_CONTROLE.
+ *  - Toda gravação exige a CHAVE_LANCAMENTO; a leitura dos lançamentos exige a CHAVE_CONTROLE.
+ *    Exceção: a ação "painel" não pede chave, mas devolve só totais por setor e dia
+ *    (sem operador, observação, fotos nem ID), para a Planta 3D dos processos.
  *    As chaves ficam nas Propriedades do script, nunca no código do site.
  *  - O servidor revalida tudo (setor, códigos, números, datas) e recalcula
  *    semana, peças ruins e refugo; não confia no que vem do navegador.
@@ -224,6 +226,8 @@ function doPost(e) {
       case 'listar':
         if (!chaveOk_(req.chave, 'CHAVE_CONTROLE')) return resp_({ ok: false, erro: 'chave_invalida' });
         return listar_();
+      case 'painel': // só totais por setor e dia, sem nomes: alimenta a Planta 3D (sem chave)
+        return painel_();
       default:
         return resp_({ ok: false, erro: 'acao_invalida' });
     }
@@ -437,6 +441,82 @@ function listar_() {
   });
   regs.reverse(); // mais recentes primeiro
   return resp_({ ok: true, registros: regs });
+}
+
+// ---------------------------------------------------------------------------
+// Painel público (Planta 3D dos processos)
+// ---------------------------------------------------------------------------
+
+// Configuração do painel. Ele NÃO pede chave: devolve só totais por setor e dia
+// (lançamentos, peças, peças ruins e quantidade por código de defeito).
+// Nunca devolve operador, observação, fotos, ID ou horário do lançamento.
+var PAINEL = {
+  dias: 90,            // quantos dias para trás entram nos totais
+  cacheSeg: 300,       // a resposta fica 5 minutos em cache (muita gente abrindo não pesa na planilha)
+  cacheChave: 'painel:v1'
+};
+
+/**
+ * Totais do Buy Off por setor e por dia, sem dados pessoais.
+ * Formato: { ok, geradoEm, pecasPorPilha, dias: [ { d, s, n, p, r, rc, pi, q } ] }
+ *   d = data (aaaa-mm-dd)          s = id do setor (mesmos ids de SETORES)
+ *   n = lançamentos                p = peças (contadas + pilhas × PECAS_POR_PILHA)
+ *   r = peças ruins (todas)        rc = peças ruins dos lançamentos com produção (para o refugo %)
+ *   pi = 1 se teve pilha (número estimado)
+ *   q = { código: quantidade } só dos códigos com quantidade > 0
+ */
+function painel_() {
+  var cache = CacheService.getScriptCache();
+  var guardado = cache.get(PAINEL.cacheChave);
+  if (guardado) return ContentService.createTextOutput(guardado).setMimeType(ContentService.MimeType.JSON);
+
+  var out = { ok: true, geradoEm: new Date().toISOString(), pecasPorPilha: PECAS_POR_PILHA, dias: [] };
+  var aba = aba_();
+  var ult = aba.getLastRow();
+  if (ult >= 2) {
+    var vals = aba.getRange(2, 1, ult - 1, cabecalho_().length).getValues();
+    var inv = {};
+    Object.keys(SETORES).forEach(function (k) {
+      inv[SETORES[k].nome] = k;
+      (SETORES[k].antigos || []).forEach(function (n) { inv[n] = k; });
+    });
+    var limite = Utilities.formatDate(new Date(Date.now() - PAINEL.dias * 86400000), TZ, 'yyyy-MM-dd');
+    var grupos = {};
+    vals.forEach(function (l) {
+      if (!l[COL.id]) return;
+      var s = inv[l[COL.setor]];
+      if (!s) return;
+      var d = ehData_(l[COL.data]) ? Utilities.formatDate(l[COL.data], TZ, 'yyyy-MM-dd') : String(l[COL.data]);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < limite) return;
+      var k = d + '|' + s;
+      var g = grupos[k] || (grupos[k] = { d: d, s: s, n: 0, p: 0, r: 0, rc: 0, pi: 0, q: {} });
+      var ruins = Number(l[COL.ruins]) || 0;
+      g.n++;
+      g.r += ruins;
+      var prod = l[COL.producao];
+      var temProd = typeof prod === 'number' || (prod !== '' && prod !== PROD_NAO_CONTADA && !isNaN(Number(prod)));
+      if (temProd) {
+        prod = Number(prod) || 0;
+        if (String(l[COL.unidade]) === 'Pilha') {
+          g.pi = 1;
+          g.p += typeof l[COL.pecas] === 'number' ? l[COL.pecas] : prod * PECAS_POR_PILHA;
+        } else {
+          g.p += prod;
+        }
+        g.rc += ruins;
+      }
+      DEFEITOS.forEach(function (x, i) {
+        var q = Number(l[COL.def0 + i]);
+        if (q > 0) g.q[x[0]] = (g.q[x[0]] || 0) + q;
+      });
+    });
+    out.dias = Object.keys(grupos).sort().map(function (k) { return grupos[k]; });
+  }
+
+  var txt = JSON.stringify(out);
+  // o cache do Apps Script aceita até 100 KB por item; se passar, só não guarda
+  if (txt.length < 95000) { try { cache.put(PAINEL.cacheChave, txt, PAINEL.cacheSeg); } catch (_) {} }
+  return ContentService.createTextOutput(txt).setMimeType(ContentService.MimeType.JSON);
 }
 
 // ---------------------------------------------------------------------------
