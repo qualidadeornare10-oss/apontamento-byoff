@@ -10,8 +10,9 @@
  *
  * Segurança:
  *  - Toda gravação exige a CHAVE_LANCAMENTO; a leitura dos lançamentos exige a CHAVE_CONTROLE.
- *    Exceção: a ação "painel" não pede chave, mas devolve só totais por setor e dia
- *    (sem operador, observação, fotos nem ID), para a Planta 3D dos processos.
+ *    Exceção: a ação "painel" não pede chave: devolve totais por setor e dia e a lista de quem
+ *    lançou em cada setor (nome, turno, quantidade e se está lançando, sem a data exata;
+ *    sem observação, fotos nem ID).
  *    As chaves ficam nas Propriedades do script, nunca no código do site.
  *  - O servidor revalida tudo (setor, códigos, números, datas) e recalcula
  *    semana, peças ruins e refugo; não confia no que vem do navegador.
@@ -226,7 +227,7 @@ function doPost(e) {
       case 'listar':
         if (!chaveOk_(req.chave, 'CHAVE_CONTROLE')) return resp_({ ok: false, erro: 'chave_invalida' });
         return listar_();
-      case 'painel': // só totais por setor e dia, sem nomes: alimenta a Planta 3D (sem chave)
+      case 'painel': // totais por setor e dia + quem lançou em cada setor: alimenta a Planta 3D (sem chave)
         return painel_();
       default:
         return resp_({ ok: false, erro: 'acao_invalida' });
@@ -447,30 +448,36 @@ function listar_() {
 // Painel público (Planta 3D dos processos)
 // ---------------------------------------------------------------------------
 
-// Configuração do painel. Ele NÃO pede chave: devolve só totais por setor e dia
+// Configuração do painel. Ele NÃO pede chave: devolve totais por setor e dia
 // (lançamentos, peças, peças ruins e quantidade por código de defeito).
-// Nunca devolve operador, observação, fotos, ID ou horário do lançamento.
+// Também devolve quem lançou em cada setor (nome, turno, quantos lançamentos em 7, 30 e
+// 90 dias e uma faixa de "está lançando?"), para a planta mostrar o Buy Off de cada máquina.
+// Os nomes vão SEM a data exata, para não dar para ligar uma pessoa ao refugo de um dia.
+// Nunca devolve observação, fotos, ID, horário nem números de produção, ruins ou defeitos por pessoa.
 var PAINEL = {
   dias: 90,            // quantos dias para trás entram nos totais
   cacheSeg: 300,       // a resposta fica 5 minutos em cache (muita gente abrindo não pesa na planilha)
-  cacheChave: 'painel:v1'
+  cacheChave: 'painel:v2'
 };
 
 /**
- * Totais do Buy Off por setor e por dia, sem dados pessoais.
- * Formato: { ok, geradoEm, pecasPorPilha, dias: [ { d, s, n, p, r, rc, pi, q } ] }
+ * Totais do Buy Off por setor e por dia, mais quem lançou (nome e turno) em cada setor.
+ * Formato: { ok, geradoEm, pecasPorPilha, dias: [ { d, s, n, p, r, rc, pi, q } ], ops: [ { s, o, t, n7, n30, n90, r } ] }
  *   d = data (aaaa-mm-dd)          s = id do setor (mesmos ids de SETORES)
  *   n = lançamentos                p = peças (contadas + pilhas × PECAS_POR_PILHA)
  *   r = peças ruins (todas)        rc = peças ruins dos lançamentos com produção (para o refugo %)
  *   pi = 1 se teve pilha (número estimado)
  *   q = { código: quantidade } só dos códigos com quantidade > 0
+ *   ops = quem lançou, sem data: s = setor, o = operador (como foi digitado), t = turno,
+ *         n7 / n30 / n90 = lançamentos dessa pessoa nesse setor e turno nos últimos 7, 30 e 90 dias,
+ *         r = está lançando? 0 = lançou hoje, 1 = há 1 a 3 dias, 2 = há 4 a 7 dias, 3 = há mais de 7 dias
  */
 function painel_() {
   var cache = CacheService.getScriptCache();
   var guardado = cache.get(PAINEL.cacheChave);
   if (guardado) return ContentService.createTextOutput(guardado).setMimeType(ContentService.MimeType.JSON);
 
-  var out = { ok: true, geradoEm: new Date().toISOString(), pecasPorPilha: PECAS_POR_PILHA, dias: [] };
+  var out = { ok: true, geradoEm: new Date().toISOString(), pecasPorPilha: PECAS_POR_PILHA, dias: [], ops: [] };
   var aba = aba_();
   var ult = aba.getLastRow();
   if (ult >= 2) {
@@ -480,8 +487,9 @@ function painel_() {
       inv[SETORES[k].nome] = k;
       (SETORES[k].antigos || []).forEach(function (n) { inv[n] = k; });
     });
-    var limite = Utilities.formatDate(new Date(Date.now() - PAINEL.dias * 86400000), TZ, 'yyyy-MM-dd');
-    var grupos = {};
+    var dia_ = function (n) { return Utilities.formatDate(new Date(Date.now() - n * 86400000), TZ, 'yyyy-MM-dd'); };
+    var limite = dia_(PAINEL.dias), lim7 = dia_(6), lim30 = dia_(29);   // 7 e 30 dias contando hoje
+    var grupos = {}, pessoas = {};
     vals.forEach(function (l) {
       if (!l[COL.id]) return;
       var s = inv[l[COL.setor]];
@@ -492,6 +500,16 @@ function painel_() {
       var g = grupos[k] || (grupos[k] = { d: d, s: s, n: 0, p: 0, r: 0, rc: 0, pi: 0, q: {} });
       var ruins = Number(l[COL.ruins]) || 0;
       g.n++;
+      var o = String(l[COL.operador] || '').replace(/\s+/g, ' ').trim().slice(0, LIMITES.operador);
+      if (o) {
+        var t = String(l[COL.turno] || '');
+        var kp = s + '|' + o + '|' + t;
+        var pe = pessoas[kp] || (pessoas[kp] = { s: s, o: o, t: t, n7: 0, n30: 0, n90: 0, ult: '' });
+        pe.n90++;
+        if (d > pe.ult) pe.ult = d;
+        if (d >= lim30) pe.n30++;
+        if (d >= lim7) pe.n7++;
+      }
       g.r += ruins;
       var prod = l[COL.producao];
       var temProd = typeof prod === 'number' || (prod !== '' && prod !== PROD_NAO_CONTADA && !isNaN(Number(prod)));
@@ -511,6 +529,14 @@ function painel_() {
       });
     });
     out.dias = Object.keys(grupos).sort().map(function (k) { return grupos[k]; });
+    // a data do último lançamento NÃO sai: vira só uma faixa (hoje / 1-3 / 4-7 / mais de 7 dias)
+    var hoje = dia_(0), lim3 = dia_(3);
+    out.ops = Object.keys(pessoas).sort().map(function (k) {
+      var pe = pessoas[k];
+      pe.r = pe.ult >= hoje ? 0 : pe.ult >= lim3 ? 1 : pe.ult >= lim7 ? 2 : 3;
+      delete pe.ult;
+      return pe;
+    });
   }
 
   var txt = JSON.stringify(out);

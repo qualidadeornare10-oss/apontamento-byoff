@@ -153,13 +153,17 @@ A pasta [`chatbot/`](chatbot/README.md) tem um chatbot (n8n + WAHA em Docker) qu
 
 ## Planta 3D (ação `painel`)
 
-A Planta 3D dos processos (`qualidadeornare10-oss.github.io/Processos-Internos/planta/`) mostra, por setor, a produção, as peças ruins, o refugo e os defeitos mais apontados. Ela lê esses números pela ação `painel` do `Code.gs`:
+A Planta 3D dos processos (`qualidadeornare10-oss.github.io/Processos-Internos/planta/`) mostra, por setor, a produção, as peças ruins, o refugo, os defeitos mais apontados e quem faz o Buy Off daquela máquina. Ela lê esses dados pela ação `painel` do `Code.gs`:
 
 - **Não pede chave**, para a planta funcionar sem ninguém digitar nada e sem chave no código do site.
-- **Não devolve dados pessoais**: só totais somados por setor e por dia, dos últimos 90 dias. Nunca sai operador, observação, fotos, ID nem horário do lançamento.
+- **Totais por setor e dia** (lista `dias`), dos últimos 90 dias.
+- **Quem lançou em cada setor** (lista `ops`): nome como foi digitado, turno, quantidade de lançamentos em 7, 30 e 90 dias e uma faixa de "está lançando?". Os nomes saem **sem a data exata e sem números por pessoa** (produção, ruins ou defeitos), para dificultar ligar alguém ao refugo de um dia. A decisão de mostrar os nomes foi do responsável pelo Buy Off.
+- **Nunca sai:** observação, fotos, ID nem horário do lançamento.
 - A resposta fica 5 minutos em cache, então muitas visitas não pesam na planilha.
 
-Pedido (POST, `Content-Type: text/plain`, igual ao `app.js`): `{ "acao": "painel" }`. Resposta: `{ ok, geradoEm, pecasPorPilha, dias: [ ... ] }`, com um item por data e setor:
+Pedido (POST, `Content-Type: text/plain`, igual ao `app.js`): `{ "acao": "painel" }`. Resposta: `{ ok, geradoEm, pecasPorPilha, dias: [ ... ], ops: [ ... ] }`.
+
+Campos de `dias` (um item por data e setor):
 
 | Campo | Significado |
 |---|---|
@@ -172,7 +176,21 @@ Pedido (POST, `Content-Type: text/plain`, igual ao `app.js`): `{ "acao": "painel
 | `pi` | 1 se teve lançamento em pilha (o número de peças é estimado) |
 | `q` | quantidade por código de defeito (só os maiores que zero) |
 
-Refugo % = `rc / p`. Para desligar, apague o `case 'painel'` do `doPost` e implante uma nova versão: a planta mostra "Buy Off indisponível" e o resto continua funcionando.
+Refugo % = `rc / p`.
+
+Campos de `ops` (um item por setor, operador e turno):
+
+| Campo | Significado |
+|---|---|
+| `s` | id do setor |
+| `o` | nome do operador como foi digitado (espaços extras removidos) |
+| `t` | turno (`Dia` ou `Noite`) |
+| `n7`, `n30`, `n90` | lançamentos dessa pessoa, nesse setor e turno, nos últimos 7, 30 e 90 dias, contando hoje |
+| `r` | está lançando? `0` = lançou hoje, `1` = há 1 a 3 dias, `2` = há 4 a 6 dias, `3` = há 7 dias ou mais |
+
+Atenção: a faixa "lançou hoje" junto com o setor e o turno pode indicar quem fez o lançamento de hoje daquele setor. Um nome de teste aparece até sair da janela de 90 dias; para tirar antes, corrija ou apague a linha na planilha.
+
+Para tirar só os nomes, apague o bloco `if (o) { ... }` em `painel_()` e implante uma nova versão: a planta continua com os totais. Para desligar tudo, apague o `case 'painel'` do `doPost` e implante uma nova versão: a planta mostra "Buy Off indisponível" e o resto continua funcionando.
 
 ---
 
@@ -194,7 +212,7 @@ Refugo % = `rc / p`. Para desligar, apague o `case 'painel'` do `doPost` e impla
 | Risco | Proteção |
 |---|---|
 | Qualquer pessoa com a URL do servidor enviar dados | Gravação exige `CHAVE_LANCAMENTO` (32 caracteres aleatórios, ~120 bits). Comparação em tempo constante. |
-| Operador ou estranho ler os dados de produção | Leitura exige `CHAVE_CONTROLE`, separada. A chave de lançamento **não** lê nada. Exceção: a ação `painel` (Planta 3D) não pede chave, mas só devolve totais por setor e dia, sem nomes. |
+| Operador ou estranho ler os dados de produção | Leitura exige `CHAVE_CONTROLE`, separada. A chave de lançamento **não** lê nada. Exceção: a ação `painel` (Planta 3D) não pede chave, mas só devolve totais por setor e dia e os nomes de quem lança (com turno e contagens, sem data exata nem números por pessoa). |
 | Chaves expostas no GitHub | As chaves ficam nas Propriedades do script, nunca no código. O repositório só tem a URL do servidor, que sozinha não dá acesso. |
 | Dados adulterados (números negativos, setor inventado, ruins > produção, data absurda) | O servidor revalida tudo e **recalcula** semana, peças ruins e refugo. Lista fechada de setores (os 10 do piloto), turnos e códigos Q (cada setor só aceita os seus). Datas só de até 90 dias atrás e 1 dia à frente. |
 | Injeção de fórmula na planilha/Excel (ex.: operador `=IMPORTXML(...)`) | Textos que começam com `= + - @` são gravados como texto. O CSV exportado aplica a mesma regra. |
