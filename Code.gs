@@ -21,10 +21,10 @@
  *  - Fotos (opcionais, até 3): só JPEG, tamanho limitado, salvas numa pasta PRIVADA do Drive.
  */
 
-// Aba nova para o piloto de 10 setores: entraram códigos novos, então as colunas mudaram.
-// As abas antigas ("Lançamentos", "Lançamentos IBOTIC", "Lançamentos Piloto" e
-// "Lançamentos Piloto 5 Setores") ficam intactas como histórico.
-var ABA = 'Lançamentos Piloto 10 Setores';
+// Aba da Pintura (antes "Lançamentos Piloto 10 Setores"; foi renomeada na planilha).
+// Tem que ser o nome EXATO da aba: se não achar, o servidor cria uma aba vazia com este nome
+// e o painel, o Pontos e o chatbot passam a ler essa aba vazia.
+var ABA = 'Lançamentos Pintura';
 var TZ = 'America/Sao_Paulo';
 
 // Piloto: só estes 10 setores são aceitos (mesmos ids do app.js).

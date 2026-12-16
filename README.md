@@ -82,7 +82,7 @@ Quando o operador lê o QR, a chave fica salva no aparelho e some da barra de en
 
 Opcional: para um QR com o setor já escolhido, acrescente o id do setor logo depois do `#` no link gerado: `#tagliabue&k=...`, `#ibotic&k=...`, `#polimento&k=...`, `#madeirado-uv&k=...`, `#madeirado-colorido&k=...`, `#aspersul&k=...`, `#aspersul-primer&k=...`, `#lixacao-colorido&k=...`, `#lixacao-madeirado&k=...` ou `#sputzza&k=...`. O operador ainda pode trocar o setor pelo botão ao lado.
 
-Os lançamentos vão para a aba **Lançamentos Piloto 10 Setores** da planilha, criada sozinha no primeiro envio (a coluna **Unidade** diz se a produção foi em Peça ou Pilha). As abas **Lançamentos**, **Lançamentos IBOTIC**, **Lançamentos Piloto** e **Lançamentos Piloto 5 Setores** dos pilotos anteriores ficam intactas como histórico (a aba Controle mostra só a aba atual).
+Os lançamentos vão para a aba **Lançamentos Pintura** da planilha (antes "Lançamentos Piloto 10 Setores"; o nome tem que ser igual ao `ABA` do `Code.gs`), criada sozinha no primeiro envio (a coluna **Unidade** diz se a produção foi em Peça ou Pilha). As abas **Lançamentos**, **Lançamentos IBOTIC**, **Lançamentos Piloto** e **Lançamentos Piloto 5 Setores** dos pilotos anteriores ficam intactas como histórico (a aba Controle mostra só a aba atual).
 
 Os códigos de defeito ficam em ordem numérica crescente, na mesma ordem no `app.js` e no `Code.gs`.
 
