@@ -37,14 +37,59 @@
     {id:'lixacao-madeirado', nome:'LIXAÇÃO MADEIRADO', ops:['Vinicius Nunes Brito','Paulo'],
       cods:['Q1','Q74','Q86','Q88','Q94','Q95','Q99','Q118','Q120','Q126','Q147']},
     {id:'sputzza', nome:'SPUTZZA', ops:[],
-      cods:['Q1','Q72','Q73','Q81','Q88','Q94','Q95','Q120','Q179']}
+      cods:['Q1','Q72','Q73','Q81','Q88','Q94','Q95','Q120','Q179']},
+
+    // Piloto da Usinagem (grava na aba "Lançamentos Usinagem"). Sem "turnos" = Dia e Noite.
+    // Link com o setor já escolhido (QR de cada máquina): .../#skipper-1&k=CHAVE
+    {id:'skipper-1', nome:'SKIPPER 1', area:'usinagem', ops:['Alex'],
+      cods:['Q149','Q151','Q33','Q109','Q115','Q51','Q60','Q143','Q153','Q191','Q192','Q118','Q171','Q172']},
+    {id:'skipper-2', nome:'SKIPPER 2', area:'usinagem', ops:['André','Eduardo'],
+      cods:['Q60','Q143','Q69','Q120','Q109','Q112','Q110']},
+    {id:'marcenaria', nome:'MARCENARIA', area:'usinagem', ops:['Cláudio'],
+      cods:['Q100','Q126','Q195','Q107','Q94','Q1','Q105','Q112','Q194']},
+    {id:'holzma-1', nome:'HOLZMA 1', area:'usinagem', ops:['Diego','Igor'],
+      cods:['Q60','Q61','Q62','Q145','Q105','Q204']},
+    {id:'holzma-2', nome:'HOLZMA 2', area:'usinagem', ops:['Fábio','Fabrício'],
+      cods:['Q60','Q61','Q62','Q145','Q105','Q204']},
+    {id:'rover-a', nome:'ROVER A', area:'usinagem', ops:['Ricardo','João Marcos'],
+      cods:['Q147','Q151','Q203','Q51','Q143','Q145','Q172','Q100','Q120','Q121','Q3','Q31','Q146']},
+    {id:'rover-a-nova', nome:'ROVER A NOVA', area:'usinagem', ops:['Francisco','Tiago'],
+      cods:['Q148','Q150','Q151','Q109','Q60','Q9','Q143','Q144','Q145','Q153','Q191','Q192','Q33','Q34']},
+    {id:'rover-b', nome:'ROVER B', area:'usinagem', ops:['Edivaldo','Brayan','Bruno'], turnos:['Dia','Tarde','Noite'],
+      cods:['Q147','Q149','Q114','Q151','Q143','Q203','Q145','Q146','Q1','Q191','Q192','Q69','Q109','Q172']},
+    {id:'coladeira-madeirado', nome:'COLADEIRA MADEIRADO', area:'usinagem', ops:['Mateus','Geovani'],
+      cods:['Q99','Q100','Q120','Q195','Q60','Q143']},
+    {id:'coladeira-bp', nome:'COLADEIRA BP', area:'usinagem', ops:['Willian','Sandro'],
+      cods:['Q2','Q131','Q132','Q109','Q33','Q194','Q193','Q55','Q60','Q143','Q145','Q105','Q195','Q142']},
+    {id:'coladeira-colorido', nome:'COLADEIRA COLORIDO', area:'usinagem', ops:['José Edson','Geovani Carioca'],
+      cods:['Q99','Q100','Q195','Q126']},
+    {id:'corredor', nome:'CORREDOR', area:'usinagem', ops:['Elias','David'],
+      cods:['Q112','Q1','Q32','Q100','Q129','Q123','Q171','Q101','Q118','Q172','Q104','Q109']},
+    {id:'corredor-bp', nome:'CORREDOR BP', area:'usinagem', ops:['Charles'],
+      cods:['Q147','Q129','Q1','Q112','Q143','Q144','Q145','Q146','Q104','Q172','Q192','Q69','Q109','Q61']}
   ];
-  // Todos os códigos do piloto, em ordem numérica crescente (mesma lista e ordem do Code.gs;
-  // cada código é uma coluna da planilha).
+  // Áreas: o operador escolhe a área e depois o setor. Setor sem "area" é da Pintura.
+  var AREAS = [{id:'pintura', nome:'Pintura'}, {id:'usinagem', nome:'Usinagem'}];
+  var LS_AREA = 'buyoff_area'; // última área usada no aparelho
+  // Catálogo de todos os códigos (Pintura e Usinagem), em ordem numérica crescente.
+  // As colunas de cada aba da planilha seguem as listas DEFEITOS e DEFEITOS_USINAGEM do Code.gs.
   var DEFEITOS = [
     ['Q1','Peça batida'],
+    ['Q2','Acabamento errado'],
+    ['Q3','Peça solicitada errada'],
+    ['Q9','Peça duplicada'],
+    ['Q31','Puxador errado'],
+    ['Q32','Danificado na máquina'],
+    ['Q33','Etiqueta errada'],
+    ['Q34','Perfil errado'],
+    ['Q51','Falta de iluminação / LED'],
+    ['Q55','BP trincado / batido'],
+    ['Q60','Informação errada'],
+    ['Q61','Plano de corte errado'],
+    ['Q62','Informação a mais na etiqueta'],
     ['Q65','Bordo madeirado não quebrado a quina'],
     ['Q66','Falta pintar o vão padrão'],
+    ['Q69','Etiqueta não lendo'],
     ['Q72','Pintura escorrida'],
     ['Q73','Peça na cor errada'],
     ['Q74','Peça fora de tonalidade'],
@@ -61,21 +106,54 @@
     ['Q95','Preparação incorreta'],
     ['Q96','Pintura com falha'],
     ['Q99','Bordo descolado'],
+    ['Q100','Bordo batido'],
+    ['Q101','Bordo riscado'],
+    ['Q104','Falta de usinagem'],
+    ['Q105','Laminado / madeirado quebrado'],
+    ['Q107','Madeirado / laminado queimado de lixa'],
     ['Q109','Medida errada (espessura / tamanho)'],
+    ['Q110','Fora de esquadro'],
     ['Q111','Usinagem serrilhada'],
+    ['Q112','Usinagem errada'],
+    ['Q114','Sentido de veio errado'],
+    ['Q115','Peça fora de medida (detalhe à parte)'],
     ['Q118','Falta de bordo'],
     ['Q120','Bordo aberto'],
+    ['Q121','Bordo maior / menor'],
+    ['Q123','Bordos diferentes, liso e com textura'],
     ['Q126','Bordo quebrado'],
+    ['Q129','Usinagem ruim'],
+    ['Q131','Peça riscada'],
+    ['Q132','Peça serrilhada'],
+    ['Q142','Erro de projeto'],
+    ['Q143','Sem informação na etiqueta'],
+    ['Q144','Erro de intranet'],
+    ['Q145','Erro de sistema / estrutura'],
+    ['Q146','Desenho det. parte errado / nota'],
     ['Q147','Falta de identificação (etiqueta)'],
+    ['Q148','Falta carimbo'],
+    ['Q149','CAM faltando usinagem'],
+    ['Q150','Falta do CAM na OP'],
+    ['Q151','CAM errado'],
+    ['Q153','Falta CAM na etiqueta'],
     ['Q154','Peça na pilha errada (outro acabamento)'],
     ['Q156','Peça batida do retrabalho'],
     ['Q157','Peça do retrabalho sem identificação'],
     ['Q166','Montagem da pilha errada'],
     ['Q170','Limpeza da esteira Sputzza'],
+    ['Q171','Não vai bordo'],
+    ['Q172','Bordo do lado errado (X / Y / Z)'],
     ['Q177','Excesso de massa'],
     ['Q179','Etiqueta colocada do lado errado'],
+    ['Q191','Faltou informação no CAM'],
+    ['Q192','Erro de desenho'],
+    ['Q193','Lâmina amassada'],
+    ['Q194','Lâmina com bolha'],
+    ['Q195','Trocar de bordo'],
     ['Q201','Risco na peça'],
     ['Q202','Marca da etiqueta na peça'],
+    ['Q203','Código de CAM não lendo'],
+    ['Q204','Falha na matéria-prima'],
     ['Q206','Marca do rolo'],
     ['Q207','Peça queimada']
   ];
@@ -106,6 +184,10 @@
   function pct(a, b) { return b > 0 ? (a / b * 100).toFixed(1).replace('.', ',') + '%' : '-'; }
   function nfmt(n) { return Number(n || 0).toLocaleString('pt-BR'); }
   function setorPorId(id) { for (var i = 0; i < SETORES.length; i++) if (SETORES[i].id === id) return SETORES[i]; return null; }
+  function areaDe(s) { return (s && s.area) || 'pintura'; }
+  function areaPorId(id) { for (var i = 0; i < AREAS.length; i++) if (AREAS[i].id === id) return AREAS[i]; return null; }
+  function setoresDaArea(a) { return SETORES.filter(function (s) { return areaDe(s) === a; }); }
+  function turnosDe(s) { return (s && s.turnos) || ['Dia', 'Noite']; }
   function turnoSugerido() { var hr = new Date().getHours(); return (hr >= 6 && hr < 18) ? 'Dia' : 'Noite'; }
   function guardaGet(tipo, k) { try { return window[tipo].getItem(k); } catch (e) { return null; } }
   function guardaSet(tipo, k, v) { try { if (v == null) window[tipo].removeItem(k); else window[tipo].setItem(k, v); } catch (e) {} }
@@ -184,8 +266,26 @@
 
   // ---------- Formulário ----------
   var selSetor = $('setor');
-  selSetor.appendChild(h('option', {value: ''}, 'Escolha o setor'));
-  SETORES.forEach(function (s) { selSetor.appendChild(h('option', {value: s.id}, s.nome)); });
+  // Área (Pintura / Usinagem): define quais setores aparecem na lista.
+  var areaForm = areaPorId(guardaGet('localStorage', LS_AREA)) ? guardaGet('localStorage', LS_AREA) : 'pintura';
+  function preencheSetores() {
+    selSetor.textContent = '';
+    selSetor.appendChild(h('option', {value: ''}, 'Escolha o setor'));
+    setoresDaArea(areaForm).forEach(function (s) { selSetor.appendChild(h('option', {value: s.id}, s.nome)); });
+  }
+  function escolheArea(a, guardar) {
+    if (!areaPorId(a)) return;
+    var mudou = a !== areaForm;
+    areaForm = a;
+    $('area-' + a).checked = true;
+    $('eyebrow').textContent = 'Ornare Móveis · ' + areaPorId(a).nome;
+    if (guardar) guardaSet('localStorage', LS_AREA, a);
+    if (mudou) { preencheSetores(); atualizaOperadores(); mostraCodigos(); ajustaTurnos(); }
+  }
+  document.querySelectorAll('input[name="area"]').forEach(function (r) {
+    r.addEventListener('change', function () { if (r.checked) escolheArea(r.value, true); });
+  });
+  preencheSetores();
 
   var cont = $('defeitos');
   DEFEITOS.forEach(function (d) {
@@ -257,8 +357,15 @@
   $('form').addEventListener('input', function () { idAtual = null; });
   $('form').addEventListener('change', function () { idAtual = null; });
 
-  function turnoAtual() { return $('turno-noite').checked ? 'Noite' : 'Dia'; }
-  function setTurno(t) { $('turno-dia').checked = t === 'Dia'; $('turno-noite').checked = t === 'Noite'; }
+  function turnoAtual() { return $('turno-noite').checked ? 'Noite' : $('turno-tarde').checked ? 'Tarde' : 'Dia'; }
+  function setTurno(t) { $('turno-dia').checked = t === 'Dia'; $('turno-tarde').checked = t === 'Tarde'; $('turno-noite').checked = t === 'Noite'; }
+  // Turno Tarde só aparece nos setores que têm (Rover B)
+  function ajustaTurnos() {
+    var tem = turnosDe(setorPorId(selSetor.value)).indexOf('Tarde') >= 0;
+    $('turno-tarde').hidden = !tem; $('turno-tarde-l').hidden = !tem;
+    $('turno-seg').classList.toggle('tres', tem);
+    if (!tem && turnoAtual() === 'Tarde') setTurno(turnoSugerido());
+  }
   document.querySelectorAll('input[name="turno"]').forEach(function (r) {
     r.addEventListener('change', function () { turnoTocado = true; $('turno-h').textContent = 'Turno escolhido manualmente.'; verificaDuplicado(); });
   });
@@ -275,7 +382,7 @@
     (s ? s.ops : []).forEach(function (n) { dl.appendChild(h('option', {value: n})); });
     verificaDuplicado();
   }
-  selSetor.addEventListener('change', function () { atualizaOperadores(); mostraCodigos(); });
+  selSetor.addEventListener('change', function () { atualizaOperadores(); mostraCodigos(); ajustaTurnos(); });
 
   // Cooldown: 1 lançamento por setor, data e turno (o servidor recusa o segundo com 'ja_lancado').
   // O aviso prévio só funciona com os lançamentos carregados (aparelho com acesso ao Controle).
@@ -288,16 +395,15 @@
     } else box.hidden = true;
   }
 
+  // Setor vindo do link do QR da máquina (.../#skipper-1&k=...): fica travado, sem botão de trocar,
+  // para o lançamento cair sempre na máquina do QR.
   function travaSetor(id) {
     var s = setorPorId(id); if (!s) return;
-    selSetor.value = id; atualizaOperadores(); mostraCodigos();
-    $('setor-lock-txt').textContent = s.nome; $('setor-lock').hidden = false;
-    $('setor-label').hidden = true;
-    $('setor-unlock').hidden = SETORES.length < 2; // com um só setor não há o que trocar
+    escolheArea(areaDe(s), true);
+    selSetor.value = id; atualizaOperadores(); mostraCodigos(); ajustaTurnos();
+    $('setor-lock-txt').textContent = areaPorId(areaDe(s)).nome + ' · ' + s.nome; $('setor-lock').hidden = false;
+    $('setor-label').hidden = true; $('area-box').hidden = true;
   }
-  $('setor-unlock').addEventListener('click', function () {
-    $('setor-lock').hidden = true; $('setor-label').hidden = false; selSetor.focus();
-  });
 
   // ---------- Fotos (opcionais) ----------
   function lerArquivo(file) {
@@ -384,7 +490,7 @@
       $('done-txt').textContent = txt;
       $('form').hidden = true; $('done').hidden = false; window.scrollTo(0, 0);
       idAtual = null;
-      carregaRanking(dados);
+      if (areaDe(setor) === 'pintura') carregaRanking(dados); // o Programa de Pontos só conta a Pintura
       if (chaveCtrl && carregou) carregaControle();
     }).catch(function (e) {
       if (e && e.erro === 'chave_invalida') { chaveLanc = null; guardaSet('localStorage', LS_LANC, null); estadoEnvio(); }
@@ -496,9 +602,20 @@
   });
 
   // ---------- Controle ----------
-  var selSem = $('f-sem'), selFS = $('f-setor'), selFT = $('f-turno');
-  selFS.appendChild(h('option', {value: ''}, 'Todos'));
-  SETORES.forEach(function (s) { selFS.appendChild(h('option', {value: s.id}, s.nome)); });
+  var selSem = $('f-sem'), selFS = $('f-setor'), selFT = $('f-turno'), selFA = $('f-area');
+  // Cada área tem a sua aba na planilha: o Controle mostra uma área por vez.
+  AREAS.forEach(function (a) { selFA.appendChild(h('option', {value: a.id}, a.nome)); });
+  selFA.value = areaForm;
+  function preencheFiltroSetor() {
+    selFS.textContent = '';
+    selFS.appendChild(h('option', {value: ''}, 'Todos'));
+    setoresDaArea(selFA.value).forEach(function (s) { selFS.appendChild(h('option', {value: s.id}, s.nome)); });
+  }
+  preencheFiltroSetor();
+  selFA.addEventListener('change', function () {
+    registros = []; carregou = false; selSem.value = '';
+    preencheFiltroSetor(); atualizaSemanas(); renderControle(); carregaControle();
+  });
   [selSem, selFS, selFT].forEach(function (s) { s.addEventListener('change', renderControle); });
 
   function msgCtrl(t, k) { var m = $('ctrl-msg'); m.className = 'note ' + (k || 'ok'); m.textContent = t || ''; m.hidden = !t; }
@@ -526,7 +643,10 @@
     if (carregando) return;
     if (!configurado()) { msgCtrl(msgErro({erro: 'nao_configurado'}), 'warn'); return; }
     mostraLogin(false); carregando = true; msgCtrl('Carregando lançamentos…', 'ok');
-    api('listar', {chave: chaveCtrl}).then(function (j) {
+    var areaPedida = selFA.value;
+    api('listar', {chave: chaveCtrl, area: areaPedida}).then(function (j) {
+      if (areaPedida !== selFA.value) return; // trocou de área enquanto carregava
+      if ((j.area || 'pintura') !== areaPedida) { registros = []; carregou = true; msgCtrl('O servidor ainda não tem a ' + areaPorId(areaPedida).nome + ': publique a nova versão do Apps Script.', 'warn'); atualizaSemanas(); renderControle(); return; }
       registros = Array.isArray(j.registros) ? j.registros : [];
       carregou = true;
       var d = new Date(); msgCtrl('Atualizado às ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '.', 'ok');
@@ -536,7 +656,10 @@
         chaveCtrl = null; guardaSet('sessionStorage', SS_CTRL, null); mostraLogin(true);
         msgCtrl('Chave de controle inválida.', 'bad');
       } else msgCtrl('Não foi possível ler os lançamentos agora. Tente "Atualizar".', 'bad');
-    }).then(function () { carregando = false; });
+    }).then(function () {
+      carregando = false;
+      if (areaPedida !== selFA.value && chaveCtrl) carregaControle(); // carrega a área escolhida no meio
+    });
   }
 
   function chaveSem(r) { return r.ano + '-' + pad(r.semana); }
@@ -615,7 +738,10 @@
     var lista = filtrados();
     // com um setor filtrado, só as colunas dos códigos daquele setor
     var sf = setorPorId(selFS.value);
-    var cols = sf ? DEFEITOS.filter(function (d) { return sf.cods.indexOf(d[0]) >= 0; }) : DEFEITOS;
+    // sem setor filtrado: os códigos de todos os setores da área
+    var usados = {};
+    (sf ? [sf] : setoresDaArea(selFA.value)).forEach(function (s) { s.cods.forEach(function (c) { usados[c] = 1; }); });
+    var cols = DEFEITOS.filter(function (d) { return usados[d[0]]; });
     var head = ['Data','Ano','Semana','Setor','Turno','Operador','Produção','Unidade','Peças ruins','Refugo %']
       .concat(cols.map(function (d) { return d[0] + ' ' + d[1]; }), ['Observação', 'Fotos', 'Registrado em']);
     function esc(v) {
@@ -635,7 +761,7 @@
     });
     var blob = new Blob(['\ufeff' + linhas.join('\r\n')], {type: 'text/csv;charset=utf-8'});
     var url = URL.createObjectURL(blob);
-    var a = h('a', {href: url, download: 'apontamentos_buyoff.csv'});
+    var a = h('a', {href: url, download: 'apontamentos_buyoff_' + selFA.value + '.csv'});
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
   });
@@ -668,7 +794,8 @@
   $('tab-form').addEventListener('click', function () { mostra('form'); });
   $('tab-ctrl').addEventListener('click', function () { mostra('ctrl'); });
 
-  // Formato do link: .../#&k=CHAVE (QR único) ou .../#polimento&k=CHAVE (setor já escolhido)
+  // Formato do link: .../#&k=CHAVE (QR único), .../#usinagem&k=CHAVE (área já escolhida)
+  // ou .../#skipper-1&k=CHAVE (setor travado: QR de cada máquina)
   function aplicaHash() {
     var partes = (location.hash || '').replace(/^#/, '').split('&');
     var rota = (partes[0] || '').toLowerCase(), chave = null;
@@ -683,13 +810,15 @@
     if (chave && chaveValida(chave)) { chaveLanc = chave; guardaSet('localStorage', LS_LANC, chave); verificaChave(); }
     if (rota === 'controle') return mostra('ctrl');
     if (setorPorId(rota)) travaSetor(rota);
+    else if (areaPorId(rota)) escolheArea(rota, true);
     else if (SETORES.length === 1) travaSetor(SETORES[0].id);
     mostra('form');
   }
   window.addEventListener('hashchange', aplicaHash);
 
   // ---------- Inicialização ----------
-  $('data').value = hoje(); setTurno(turnoSugerido()); atualizaSemana(); mostraCodigos(); atualizaUnidade();
+  escolheArea(areaForm, false);
+  $('data').value = hoje(); setTurno(turnoSugerido()); ajustaTurnos(); atualizaSemana(); mostraCodigos(); atualizaUnidade();
   atualizaSemanas();
   verificaChave();
   aplicaHash();

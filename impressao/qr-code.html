@@ -56,18 +56,28 @@ html, body { background: #fff; color: #111; font-family: Inter, Arial, sans-seri
 <body>
 <div class="painel">
   <h1>QR code do apontamento</h1>
-  <p>Cole a <b>CHAVE_LANCAMENTO</b> (Apps Script &gt; <code>mostrarChaves</code>), escolha quantos QR por folha e clique em <b>Gerar</b>.
-     Depois, <b>Imprimir</b> (folha A4, margens: nenhuma).</p>
+  <p>Cole a <b>CHAVE_LANCAMENTO</b> (Apps Script &gt; <code>mostrarChaves</code>), escolha o tipo de QR e quantos por folha e clique em <b>Gerar</b>.
+     Depois, <b>Imprimir</b> (folha A4, margens: nenhuma). Para salvar em PDF, escolha a impressora <b>Salvar como PDF</b>.</p>
   <p class="aviso">O QR é desenhado aqui mesmo, no navegador. A chave não é enviada a nenhum site e não fica salva.
      Mesmo assim, guarde as folhas impressas: quem tiver o QR consegue lançar.</p>
   <form id="f">
     <label for="chave">Chave de lançamento</label>
     <input id="chave" type="password" autocomplete="off" spellcheck="false" required>
+    <label for="tipo">Tipo de QR</label>
+    <select id="tipo">
+      <option value="unico">Único: o operador escolhe a área e o setor</option>
+      <option value="usinagem">Um por máquina da Usinagem (com o nome do setor)</option>
+      <option value="pintura">Um por setor da Pintura (com o nome do setor)</option>
+    </select>
+    <div id="so-unico">
     <label for="titulo">Texto em cima do QR</label>
     <input id="titulo" value="Apontamento Buy Off" maxlength="40">
+    <label for="area">Área já escolhida ao abrir</label>
+    <select id="area"><option value="">Nenhuma (o operador escolhe)</option><option value="pintura">Pintura</option><option value="usinagem">Usinagem</option></select>
+    </div>
     <label for="qtd">QR codes por folha</label>
     <select id="qtd"><option value="1">1 (grande)</option><option value="2">2</option><option value="4" selected>4</option></select>
-    <label for="folhas-n">Quantidade de folhas</label>
+    <label for="folhas-n" id="folhas-l">Quantidade de folhas</label>
     <input id="folhas-n" type="number" min="1" max="20" value="1">
     <div class="botoes">
       <button type="submit">Gerar</button>
@@ -82,43 +92,85 @@ html, body { background: #fff; color: #111; font-family: Inter, Arial, sans-seri
 (function () {
   // Endereço do formulário na conta da empresa (o mesmo da aba Controle > Link do QR code).
   var BASE = 'https://qualidadeornare10-oss.github.io/apontamento-byoff/';
+  // Setores de cada área: mesmos ids e nomes do SETORES do app.js. O id vai no link
+  // (.../#skipper-1&k=...) e o formulário abre com o setor travado.
+  var SETORES = {
+    usinagem: [
+      ['skipper-1', 'SKIPPER 1'], ['skipper-2', 'SKIPPER 2'], ['marcenaria', 'MARCENARIA'],
+      ['holzma-1', 'HOLZMA 1'], ['holzma-2', 'HOLZMA 2'], ['rover-a', 'ROVER A'],
+      ['rover-a-nova', 'ROVER A NOVA'], ['rover-b', 'ROVER B'], ['coladeira-madeirado', 'COLADEIRA MADEIRADO'],
+      ['coladeira-bp', 'COLADEIRA BP'], ['coladeira-colorido', 'COLADEIRA COLORIDO'], ['corredor', 'CORREDOR'],
+      ['corredor-bp', 'CORREDOR BP']
+    ],
+    pintura: [
+      ['tagliabue', 'TAGLIABUE'], ['ibotic', 'IBOTIC'], ['polimento', 'POLIMENTO'], ['madeirado-uv', 'UV 1'],
+      ['madeirado-colorido', 'UV 2'], ['aspersul', 'ASPERSUL'], ['aspersul-primer', 'ASPERSUL PRIMER'],
+      ['lixacao-colorido', 'LIXAÇÃO COLORIDO'], ['lixacao-madeirado', 'LIXAÇÃO MADEIRADO'], ['sputzza', 'SPUTZZA']
+    ]
+  };
+  var AREA_NOME = { pintura: 'PINTURA', usinagem: 'USINAGEM' };
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
+
+  function ajustaTipo() {
+    var unico = $('tipo').value === 'unico';
+    $('so-unico').hidden = !unico;
+    $('folhas-l').textContent = unico ? 'Quantidade de folhas' : 'Cópias de cada setor';
+    if (!unico && $('qtd').value === '4') $('qtd').value = '2'; // na máquina, maior é melhor
+  }
+  $('tipo').addEventListener('change', ajustaTipo);
+  ajustaTipo();
+
+  function svgQr(url) {
+    var qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+    return qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
+  }
+
+  function etiqueta(e) {
+    var etq = el('div', 'etq');
+    etq.appendChild(el('div', 'kicker', e.kicker));
+    etq.appendChild(el('h2', null, e.titulo));
+    var selo = el('div', 'selo');
+    selo.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>';
+    selo.appendChild(document.createTextNode('ESCANEIE AQUI'));
+    etq.appendChild(selo);
+    var cartao = el('div', 'cartao');
+    var box = el('div', 'qr'); box.innerHTML = e.svg; cartao.appendChild(box); etq.appendChild(cartao);
+    var inst = el('div', 'inst');
+    inst.appendChild(document.createTextNode('Aponte a câmera do celular para o código'));
+    inst.appendChild(document.createElement('br'));
+    inst.appendChild(document.createTextNode('e lance a produção e os defeitos.'));
+    etq.appendChild(inst);
+    return etq;
+  }
 
   $('f').addEventListener('submit', function (ev) {
     ev.preventDefault();
     var k = $('chave').value.trim(), msg = $('msg'), out = $('folhas');
     out.textContent = ''; $('imprimir').disabled = true; msg.className = 'msg';
     if (!/^[A-Za-z0-9]{16,64}$/.test(k)) { msg.className = 'msg erro'; msg.textContent = 'Chave em formato inválido (só letras e números, 16 a 64 caracteres).'; return; }
-    var url = BASE + '#&k=' + encodeURIComponent(k);
-    var qr = qrcode(0, 'M'); qr.addData(url); qr.make();
-    var svg = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
-    var n = +$('qtd').value, folhas = Math.min(20, Math.max(1, Math.floor(+$('folhas-n').value) || 1));
-    var titulo = $('titulo').value.trim() || 'Apontamento Buy Off';
-    for (var p = 0; p < folhas; p++) {
+    var tipo = $('tipo').value, n = +$('qtd').value;
+    var vezes = Math.min(20, Math.max(1, Math.floor(+$('folhas-n').value) || 1));
+    var lista = [];
+    if (tipo === 'unico') {
+      var area = $('area').value;
+      var url = BASE + '#' + area + '&k=' + encodeURIComponent(k);
+      var e = { kicker: area ? 'BUY OFF · ' + AREA_NOME[area] : 'BUY OFF', titulo: $('titulo').value.trim() || 'Apontamento Buy Off', svg: svgQr(url) };
+      for (var i = 0; i < vezes * n; i++) lista.push(e); // folhas cheias
+    } else {
+      SETORES[tipo].forEach(function (s) {
+        var e = { kicker: 'BUY OFF · ' + AREA_NOME[tipo], titulo: s[1], svg: svgQr(BASE + '#' + s[0] + '&k=' + encodeURIComponent(k)) };
+        for (var c = 0; c < vezes; c++) lista.push(e);
+      });
+    }
+    for (var p = 0; p < lista.length; p += n) {
       var page = el('div', 'page n' + n);
-      for (var i = 0; i < n; i++) {
-        var etq = el('div', 'etq');
-        etq.appendChild(el('div', 'kicker', 'BUY OFF · PINTURA'));
-        etq.appendChild(el('h2', null, titulo));
-        var selo = el('div', 'selo');
-        selo.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>';
-        selo.appendChild(document.createTextNode('ESCANEIE AQUI'));
-        etq.appendChild(selo);
-        var cartao = el('div', 'cartao');
-        var box = el('div', 'qr'); box.innerHTML = svg; cartao.appendChild(box); etq.appendChild(cartao);
-        var inst = el('div', 'inst');
-        inst.appendChild(document.createTextNode('Aponte a câmera do celular para o código'));
-        inst.appendChild(document.createElement('br'));
-        inst.appendChild(document.createTextNode('e lance a produção e os defeitos.'));
-        etq.appendChild(inst);
-        page.appendChild(etq);
-      }
+      lista.slice(p, p + n).forEach(function (e) { page.appendChild(etiqueta(e)); });
       out.appendChild(page);
     }
     $('chave').value = '';
     $('imprimir').disabled = false;
-    msg.textContent = 'Pronto: ' + (n * folhas) + ' QR code(s). Teste um com o celular antes de imprimir tudo.';
+    msg.textContent = 'Pronto: ' + lista.length + ' QR code(s) em ' + Math.ceil(lista.length / n) + ' folha(s). Teste um com o celular antes de imprimir tudo.';
   });
   $('imprimir').addEventListener('click', function () { window.print(); });
 })();

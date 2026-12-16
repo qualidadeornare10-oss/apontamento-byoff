@@ -50,7 +50,36 @@ var SETORES = {
   'lixacao-madeirado': { nome: 'LIXAÇÃO MADEIRADO',
     cods: ['Q1','Q74','Q86','Q88','Q94','Q95','Q99','Q118','Q120','Q126','Q147'] },
   'sputzza': { nome: 'SPUTZZA',
-    cods: ['Q1','Q72','Q73','Q81','Q88','Q94','Q95','Q120','Q179'] }
+    cods: ['Q1','Q72','Q73','Q81','Q88','Q94','Q95','Q120','Q179'] },
+
+  // Piloto da Usinagem: area 'usinagem' grava na aba da Usinagem (AREAS, mais abaixo).
+  // Setor sem "area" é da Pintura. Setor sem "turnos" tem Dia e Noite.
+  'skipper-1': { nome: 'SKIPPER 1', area: 'usinagem',
+    cods: ['Q149','Q151','Q33','Q109','Q115','Q51','Q60','Q143','Q153','Q191','Q192','Q118','Q171','Q172'] },
+  'skipper-2': { nome: 'SKIPPER 2', area: 'usinagem',
+    cods: ['Q60','Q143','Q69','Q120','Q109','Q112','Q110'] },
+  'marcenaria': { nome: 'MARCENARIA', area: 'usinagem',
+    cods: ['Q100','Q126','Q195','Q107','Q94','Q1','Q105','Q112','Q194'] },
+  'holzma-1': { nome: 'HOLZMA 1', area: 'usinagem',
+    cods: ['Q60','Q61','Q62','Q145','Q105','Q204'] },
+  'holzma-2': { nome: 'HOLZMA 2', area: 'usinagem',
+    cods: ['Q60','Q61','Q62','Q145','Q105','Q204'] },
+  'rover-a': { nome: 'ROVER A', area: 'usinagem',
+    cods: ['Q147','Q151','Q203','Q51','Q143','Q145','Q172','Q100','Q120','Q121','Q3','Q31','Q146'] },
+  'rover-a-nova': { nome: 'ROVER A NOVA', area: 'usinagem',
+    cods: ['Q148','Q150','Q151','Q109','Q60','Q9','Q143','Q144','Q145','Q153','Q191','Q192','Q33','Q34'] },
+  'rover-b': { nome: 'ROVER B', area: 'usinagem', turnos: ['Dia', 'Tarde', 'Noite'],
+    cods: ['Q147','Q149','Q114','Q151','Q143','Q203','Q145','Q146','Q1','Q191','Q192','Q69','Q109','Q172'] },
+  'coladeira-madeirado': { nome: 'COLADEIRA MADEIRADO', area: 'usinagem',
+    cods: ['Q99','Q100','Q120','Q195','Q60','Q143'] },
+  'coladeira-bp': { nome: 'COLADEIRA BP', area: 'usinagem',
+    cods: ['Q2','Q131','Q132','Q109','Q33','Q194','Q193','Q55','Q60','Q143','Q145','Q105','Q195','Q142'] },
+  'coladeira-colorido': { nome: 'COLADEIRA COLORIDO', area: 'usinagem',
+    cods: ['Q99','Q100','Q195','Q126'] },
+  'corredor': { nome: 'CORREDOR', area: 'usinagem',
+    cods: ['Q112','Q1','Q32','Q100','Q129','Q123','Q171','Q101','Q118','Q172','Q104','Q109'] },
+  'corredor-bp': { nome: 'CORREDOR BP', area: 'usinagem',
+    cods: ['Q147','Q129','Q1','Q112','Q143','Q144','Q145','Q146','Q104','Q172','Q192','Q69','Q109','Q61'] }
 };
 
 // Todos os códigos do piloto, em ordem numérica crescente (mesma lista e ordem do app.js).
@@ -94,6 +123,78 @@ var DEFEITOS = [
   ['Q207', 'Peça queimada']
 ];
 
+// Códigos da Usinagem (Diário de Produção de papel de cada máquina), em ordem numérica.
+// Cada código é uma coluna da aba da Usinagem. Mesma lista e descrições do app.js.
+var DEFEITOS_USINAGEM = [
+  ['Q1', 'Peça batida'],
+  ['Q2', 'Acabamento errado'],
+  ['Q3', 'Peça solicitada errada'],
+  ['Q9', 'Peça duplicada'],
+  ['Q31', 'Puxador errado'],
+  ['Q32', 'Danificado na máquina'],
+  ['Q33', 'Etiqueta errada'],
+  ['Q34', 'Perfil errado'],
+  ['Q51', 'Falta de iluminação / LED'],
+  ['Q55', 'BP trincado / batido'],
+  ['Q60', 'Informação errada'],
+  ['Q61', 'Plano de corte errado'],
+  ['Q62', 'Informação a mais na etiqueta'],
+  ['Q69', 'Etiqueta não lendo'],
+  ['Q94', 'Buraco na peça'],
+  ['Q99', 'Bordo descolado'],
+  ['Q100', 'Bordo batido'],
+  ['Q101', 'Bordo riscado'],
+  ['Q104', 'Falta de usinagem'],
+  ['Q105', 'Laminado / madeirado quebrado'],
+  ['Q107', 'Madeirado / laminado queimado de lixa'],
+  ['Q109', 'Medida errada (espessura / tamanho)'],
+  ['Q110', 'Fora de esquadro'],
+  ['Q112', 'Usinagem errada'],
+  ['Q114', 'Sentido de veio errado'],
+  ['Q115', 'Peça fora de medida (detalhe à parte)'],
+  ['Q118', 'Falta de bordo'],
+  ['Q120', 'Bordo aberto'],
+  ['Q121', 'Bordo maior / menor'],
+  ['Q123', 'Bordos diferentes, liso e com textura'],
+  ['Q126', 'Bordo quebrado'],
+  ['Q129', 'Usinagem ruim'],
+  ['Q131', 'Peça riscada'],
+  ['Q132', 'Peça serrilhada'],
+  ['Q142', 'Erro de projeto'],
+  ['Q143', 'Sem informação na etiqueta'],
+  ['Q144', 'Erro de intranet'],
+  ['Q145', 'Erro de sistema / estrutura'],
+  ['Q146', 'Desenho det. parte errado / nota'],
+  ['Q147', 'Falta de identificação (etiqueta)'],
+  ['Q148', 'Falta carimbo'],
+  ['Q149', 'CAM faltando usinagem'],
+  ['Q150', 'Falta do CAM na OP'],
+  ['Q151', 'CAM errado'],
+  ['Q153', 'Falta CAM na etiqueta'],
+  ['Q171', 'Não vai bordo'],
+  ['Q172', 'Bordo do lado errado (X / Y / Z)'],
+  ['Q191', 'Faltou informação no CAM'],
+  ['Q192', 'Erro de desenho'],
+  ['Q193', 'Lâmina amassada'],
+  ['Q194', 'Lâmina com bolha'],
+  ['Q195', 'Trocar de bordo'],
+  ['Q203', 'Código de CAM não lendo'],
+  ['Q204', 'Falha na matéria-prima']
+];
+
+// Cada área grava na sua aba, com as suas colunas de códigos.
+// A Pintura continua na ABA de sempre (é a que o Pontos.gs, o painel e o chatbot leem).
+var AREAS = {
+  pintura:  { nome: 'Pintura',  aba: ABA, defeitos: DEFEITOS },
+  usinagem: { nome: 'Usinagem', aba: 'Lançamentos Usinagem', defeitos: DEFEITOS_USINAGEM }
+};
+
+/** Área do setor ('pintura' quando o setor não diz). */
+function areaSetor_(id) { return SETORES[id].area || 'pintura'; }
+
+/** Turnos aceitos no setor (a Rover B tem Tarde). */
+function turnosSetor_(id) { return SETORES[id].turnos || TURNOS; }
+
 var TURNOS = ['Dia', 'Noite'];
 
 // Como a produção foi contada: peça a peça ou em pilhas (várias peças)
@@ -121,17 +222,22 @@ var LIMITES = {
 };
 
 // Posições das colunas (0 = coluna A). Não reordene as colunas da planilha.
-var COL = { criado: 0, id: 1, data: 2, ano: 3, semana: 4, setor: 5, turno: 6, operador: 7,
+// Até "Refugo %" é igual em todas as abas; depois vêm os códigos da área, Observação, Fotos e Peças.
+function colunas_(defeitos) {
+  var c = { criado: 0, id: 1, data: 2, ano: 3, semana: 4, setor: 5, turno: 6, operador: 7,
             producao: 8, unidade: 9, ruins: 10, refugo: 11, def0: 12 };
-COL.obs = COL.def0 + DEFEITOS.length;
-COL.fotos = COL.obs + 1;
-COL.pecas = COL.fotos + 1; // entrou depois: fica no fim para não mexer nas colunas que já têm dados
+  c.obs = c.def0 + defeitos.length;
+  c.fotos = c.obs + 1;
+  c.pecas = c.fotos + 1; // entrou depois: fica no fim para não mexer nas colunas que já têm dados
+  return c;
+}
+var COL = colunas_(DEFEITOS); // colunas da aba da Pintura (o Pontos.gs usa)
 var TITULO_PECAS = 'Peças (estim.)';
 
-function cabecalho_() {
+function cabecalho_(defeitos) {
   return ['Registrado em', 'ID', 'Data', 'Ano', 'Semana', 'Setor', 'Turno', 'Operador',
           'Produção', 'Unidade', 'Peças ruins', 'Refugo %']
-    .concat(DEFEITOS.map(function (d) { return d[0] + ' ' + d[1]; }))
+    .concat((defeitos || DEFEITOS).map(function (d) { return d[0] + ' ' + d[1]; }))
     .concat(['Observação', 'Fotos', TITULO_PECAS]);
 }
 
@@ -149,6 +255,7 @@ function pecasEstimadas_(producao, unidade) {
 function setup() {
   SpreadsheetApp.getActiveSpreadsheet().setSpreadsheetTimeZone(TZ);
   aba_();
+  aba_('usinagem');
   Logger.log('Pasta das fotos (privada): ' + pastaFotos_().getUrl());
   var props = PropertiesService.getScriptProperties();
   ['CHAVE_LANCAMENTO', 'CHAVE_CONTROLE'].forEach(function (k) {
@@ -226,7 +333,7 @@ function doPost(e) {
         return resp_(rk);
       case 'listar':
         if (!chaveOk_(req.chave, 'CHAVE_CONTROLE')) return resp_({ ok: false, erro: 'chave_invalida' });
-        return listar_();
+        return listar_(req.area); // sem área = Pintura (o chatbot não manda área)
       case 'painel': // totais por setor e dia + quem lançou em cada setor: alimenta a Planta 3D (sem chave)
         return painel_();
       default:
@@ -255,7 +362,7 @@ function lancar_(dados) {
     var n = Number(cache.get(janela) || 0);
     var nf = Number(cache.get('f' + janela) || 0);
 
-    var aba = aba_();
+    var aba = aba_(areaSetor_(r.setor));
     var busca = procurar_(aba, r);
     if (busca.repetido) return resp_({ ok: true, repetido: true, duplicados: 0 }); // reenvio do mesmo lançamento
     // Cooldown: 1 lançamento por setor, data e turno. Para corrigir, apague a linha antiga na planilha e lance de novo.
@@ -299,7 +406,7 @@ function validar_(d) {
   if (dias < -LIMITES.diasPassado) return { erro: 'A data é antiga demais (mais de ' + LIMITES.diasPassado + ' dias).' };
 
   var turno = String(d.turno || '');
-  if (TURNOS.indexOf(turno) < 0) return { erro: 'Turno inválido.' };
+  if (turnosSetor_(setor).indexOf(turno) < 0) return { erro: 'Turno inválido para o setor ' + SETORES[setor].nome + '.' };
 
   var unidade = String(d.unidade || '');
   if (UNIDADES.indexOf(unidade) < 0) return { erro: 'Informe se a produção foi contada por peça ou por pilha.' };
@@ -379,7 +486,7 @@ function linha_(r, links) {
     r.ruins,
     // refugo % sobre as peças (em pilha, sobre as peças estimadas)
     pecasEstimadas_(r.producao, r.unidade) > 0 ? r.ruins / pecasEstimadas_(r.producao, r.unidade) : ''
-  ].concat(DEFEITOS.map(function (x) { return r.defeitos[x[0]] || ''; }))
+  ].concat(AREAS[areaSetor_(r.setor)].defeitos.map(function (x) { return r.defeitos[x[0]] || ''; }))
    .concat([seguro_(r.obs), links || '', pecasEstimadas_(r.producao, r.unidade)]);
 }
 
@@ -403,14 +510,17 @@ function procurar_(aba, r) {
 // Leitura (aba Controle)
 // ---------------------------------------------------------------------------
 
-function listar_() {
-  var aba = aba_();
+function listar_(area) {
+  area = (typeof area === 'string' && Object.prototype.hasOwnProperty.call(AREAS, area)) ? area : 'pintura';
+  var DEFEITOS = AREAS[area].defeitos, COL = colunas_(DEFEITOS); // colunas da aba desta área
+  var aba = aba_(area);
   var ult = aba.getLastRow();
-  if (ult < 2) return resp_({ ok: true, registros: [] });
+  if (ult < 2) return resp_({ ok: true, area: area, registros: [] });
   var ini = Math.max(2, ult - LIMITES.leitura + 1);
-  var vals = aba.getRange(ini, 1, ult - ini + 1, cabecalho_().length).getValues();
+  var vals = aba.getRange(ini, 1, ult - ini + 1, cabecalho_(DEFEITOS).length).getValues();
   var inv = {};
   Object.keys(SETORES).forEach(function (k) {
+    if (areaSetor_(k) !== area) return;
     inv[SETORES[k].nome] = k;
     (SETORES[k].antigos || []).forEach(function (n) { inv[n] = k; }); // lançamentos com o nome antigo
   });
@@ -441,7 +551,7 @@ function listar_() {
     });
   });
   regs.reverse(); // mais recentes primeiro
-  return resp_({ ok: true, registros: regs });
+  return resp_({ ok: true, area: area, registros: regs });
 }
 
 // ---------------------------------------------------------------------------
@@ -549,11 +659,13 @@ function painel_() {
 // Utilidades
 // ---------------------------------------------------------------------------
 
-function aba_() {
+/** Aba de lançamentos da área ('pintura' quando não informada). Cria a aba e o cabeçalho se faltar. */
+function aba_(area) {
+  var A = AREAS[area || 'pintura'], COL = colunas_(A.defeitos);
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var aba = ss.getSheetByName(ABA) || ss.insertSheet(ABA);
+  var aba = ss.getSheetByName(A.aba) || ss.insertSheet(A.aba);
   if (aba.getLastRow() === 0) {
-    var cab = cabecalho_();
+    var cab = cabecalho_(A.defeitos);
     aba.getRange(1, 1, 1, cab.length).setValues([cab]).setFontWeight('bold');
     aba.setFrozenRows(1);
     aba.getRange('A:A').setNumberFormat('dd/MM/yyyy HH:mm:ss');

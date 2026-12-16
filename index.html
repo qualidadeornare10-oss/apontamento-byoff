@@ -65,6 +65,7 @@ textarea.inp{min-height:84px;resize:vertical}
 .est .hint{margin-top:6px}
 .est:empty{display:none}
 .seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden;min-height:44px}
+.seg.tres{grid-template-columns:1fr 1fr 1fr}
 .seg input{position:absolute;opacity:0;pointer-events:none}
 .seg label{display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:500;color:var(--muted);background:var(--bg);padding:9px}
 .seg input:checked+label{background:var(--brand);color:var(--on-brand)}
@@ -114,7 +115,7 @@ table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600}
 td.num,th.num{text-align:right;font-family:var(--mono)}
-.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end}
+.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end}
 @media (max-width:560px){.filters{grid-template-columns:minmax(0,1fr)}}
 .empty{padding:22px 8px;text-align:center;color:var(--muted)}
 .empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
@@ -155,7 +156,7 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;user-sel
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="eyebrow">Ornare Móveis · Pintura</div>
+    <div class="eyebrow" id="eyebrow">Ornare Móveis · Buy Off</div>
     <h1>Apontamento Buy Off</h1>
     <div class="tabs" role="tablist" aria-label="Seções">
       <button id="tab-form" role="tab" aria-selected="true" type="button">Lançar</button>
@@ -170,11 +171,18 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;user-sel
       <section class="card" aria-labelledby="h-id">
         <h2 id="h-id">Identificação</h2>
         <div class="grid">
+          <div class="f full" id="area-box">
+            <span id="area-l">Área</span>
+            <div class="seg" role="radiogroup" aria-labelledby="area-l">
+              <input type="radio" name="area" id="area-pintura" value="pintura"><label for="area-pintura">Pintura</label>
+              <input type="radio" name="area" id="area-usinagem" value="usinagem"><label for="area-usinagem">Usinagem</label>
+            </div>
+          </div>
           <div class="full">
             <label class="f" for="setor" id="setor-label">Setor
               <select id="setor" class="inp"></select>
             </label>
-            <div id="setor-lock" class="chip" hidden><span id="setor-lock-txt"></span><button type="button" id="setor-unlock">trocar</button></div>
+            <div id="setor-lock" class="chip" hidden style="padding-right:12px"><span id="setor-lock-txt"></span></div>
           </div>
           <label class="f" for="operador">Operador
             <input id="operador" class="inp" list="ops" placeholder="Nome de quem lança" maxlength="60">
@@ -185,8 +193,9 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;user-sel
           </label>
           <div class="f">
             <span id="turno-l">Turno</span>
-            <div class="seg" role="radiogroup" aria-labelledby="turno-l">
+            <div class="seg" id="turno-seg" role="radiogroup" aria-labelledby="turno-l">
               <input type="radio" name="turno" id="turno-dia" value="Dia"><label for="turno-dia">Dia</label>
+              <input type="radio" name="turno" id="turno-tarde" value="Tarde" hidden><label for="turno-tarde" id="turno-tarde-l" hidden>Tarde</label>
               <input type="radio" name="turno" id="turno-noite" value="Noite"><label for="turno-noite">Noite</label>
             </div>
             <span class="hint" id="turno-h">Sugerido pelo horário do envio. Pode trocar.</span>
@@ -293,10 +302,11 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;user-sel
     <section class="card" id="filtros" aria-labelledby="h-fil" hidden>
       <h2 id="h-fil">Filtros</h2>
       <div class="filters">
+        <label class="f" for="f-area">Área<select id="f-area" class="inp"></select></label>
         <label class="f" for="f-sem">Semana<select id="f-sem" class="inp"></select></label>
         <label class="f" for="f-setor">Setor<select id="f-setor" class="inp"></select></label>
         <label class="f" for="f-turno">Turno
-          <select id="f-turno" class="inp"><option value="">Todos</option><option>Dia</option><option>Noite</option></select>
+          <select id="f-turno" class="inp"><option value="">Todos</option><option>Dia</option><option>Tarde</option><option>Noite</option></select>
         </label>
         <button class="btn ghost small" id="exportar" type="button" hidden>Exportar CSV</button>
       </div>
@@ -346,6 +356,6 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;user-sel
     </div>
   </main>
 </div>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

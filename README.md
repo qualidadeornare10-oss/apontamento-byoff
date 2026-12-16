@@ -88,6 +88,21 @@ Os códigos de defeito ficam em ordem numérica crescente, na mesma ordem no `ap
 
 > Ao ampliar para outros setores, adicione-os em `SETORES` no `app.js` **e** no `Code.gs`, com a lista `cods` de códigos do setor, (o servidor recusa setor fora da lista) e publique uma nova versão do script. O mesmo QR continua valendo. Se os códigos de defeito mudarem, troque também o nome da aba (`ABA` no `Code.gs`), porque as colunas da planilha seguem a lista de códigos.
 
+### Usinagem (piloto)
+
+O formulário tem **Área: Pintura / Usinagem**. A área escolhida filtra a lista de setores e fica lembrada no aparelho. Os 13 setores da Usinagem (Skipper 1 e 2, Marcenaria, Holzma 1 e 2, Rover A, Rover A Nova, Rover B, Coladeiras Madeirado, BP e Colorido, Corredor e Corredor BP) usam os códigos Q do Diário de Produção de papel de cada máquina. A Rover B tem o turno **Tarde**.
+
+- Os lançamentos da Usinagem vão para a aba **Lançamentos Usinagem**, com as colunas dos códigos da Usinagem (`DEFEITOS_USINAGEM` no `Code.gs`). A aba da Pintura não muda.
+- O Programa de Pontos, o painel da Planta 3D e o chatbot continuam lendo só a Pintura. Depois de lançar na Usinagem não aparece o ranking.
+- No Controle, o filtro **Área** escolhe qual aba é lida.
+- **Para ligar:** cole o `Code.gs` novo no Apps Script, rode `setup()` uma vez (cria a aba da Usinagem) e publique uma **nova versão** da implantação (a URL continua a mesma). Depois envie `index.html` e `app.js` para o GitHub.
+
+**QR codes:** em `impressao/qr-code.html`, escolha o tipo:
+- **Único**: o mesmo QR para todos; o operador escolhe a área e o setor. Dá para deixar a área já escolhida (`#usinagem&k=...`).
+- **Um por máquina da Usinagem** (ou da Pintura): uma etiqueta por setor, com o nome do setor. O link leva o id do setor (`#skipper-1&k=...`) e o formulário abre com o setor **travado**, sem opção de trocar.
+
+Para salvar em PDF, use **Imprimir > Salvar como PDF** (A4, margens: nenhuma).
+
 ## Passo 6 · Testar
 
 1. Leia o QR com o celular, faça um lançamento de teste e confira a linha nova na planilha.
